@@ -2,7 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { MatchedClinician, ScheduleStatus } from '../../../shared/types.ts';
 import { MoonScore } from '../components/MoonScore.tsx';
-import { dayIn } from '../format.ts';
+import { dayIn, withinTheHour } from '../format.ts';
 import { reasonOf } from '../i18n/clinician.ts';
 import { t } from '../i18n/index.ts';
 import { Booking } from './Booking.tsx';
@@ -10,13 +10,10 @@ import { Details } from './Details.tsx';
 import { Identity } from './Identity.tsx';
 import type { MatchProps } from './TopMatch.tsx';
 
-const HOUR_MS = 60 * 60 * 1000;
-
 const availability = (match: MatchedClinician, status: ScheduleStatus, timeZone: string): string => {
   if (status === 'unavailable') return t('Availability not confirmed');
-  const wait = match.next_opening === null ? 0 : Date.parse(match.next_opening) - Date.now();
-  if (match.next_opening !== null && wait > 0) {
-    if (wait <= HOUR_MS) return t('Available within the hour');
+  if (withinTheHour(match)) return t('Available within the hour');
+  if (match.next_opening !== null && Date.parse(match.next_opening) > Date.now()) {
     if (dayIn(match.next_opening, timeZone) === dayIn(new Date().toISOString(), timeZone)) return t('Available today');
   }
   return t(match.available ? 'Available within 3\u00a0days' : 'Not available within 3\u00a0days');

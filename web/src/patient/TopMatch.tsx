@@ -2,6 +2,7 @@ import { ChevronDown, CircleAlert } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { MatchedClinician, MatchRequest, ScheduleStatus } from '../../../shared/types.ts';
 import { MoonScore } from '../components/MoonScore.tsx';
+import { withinTheHour } from '../format.ts';
 import { reasonOf } from '../i18n/clinician.ts';
 import { t } from '../i18n/index.ts';
 import { Booking } from './Booking.tsx';
@@ -34,6 +35,7 @@ export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, 
       <div className="top-match-who">
         <Identity match={match} />
         <MoonScore score={match.score} />
+        {scheduleStatus !== 'unavailable' && withinTheHour(match) && <strong>{t('Available within the hour')}</strong>}
       </div>
       <p className="top-match-reason">{reasonOf(match, request, timezone, scheduleStatus)}</p>
       {cautions.map((caution) => (

@@ -74,3 +74,8 @@ export const plural = (count: number, one: string, many = `${one}s`): string =>
 export const listOf = (items: string[], type: Intl.ListFormatType = 'conjunction'): string =>
   new Intl.ListFormat(locale(), { style: 'long', type }).format(items);
 
+/** The clinician has an opening in the next 60 minutes. */
+export const withinTheHour = ({ next_opening }: { next_opening: string | null }): boolean => {
+  const wait = next_opening === null ? 0 : Date.parse(next_opening) - Date.now();
+  return wait > 0 && wait <= 60 * 60 * 1000;
+};

@@ -39,7 +39,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <nav className="demo-note" aria-label={t('Prototype')}>
           <span>© 2026 Juan David Colorado. {t('Prototype for the LunaJoy product challenge')}</span>
           <Link to="/switch">{t('Check in or change clinician')}</Link>
-          {!isOps && <Link to="/ops">{t('Ops view')}</Link>}
+          {!isOps && <Link to="/ops">{t('For reviewers: ops view')}</Link>}
         </nav>
       </footer>
     </div>

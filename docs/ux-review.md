@@ -30,10 +30,13 @@ How the patient flow was checked, what was wrong and what changed. This was a st
 
 | Check | Result |
 |---|---|
-| Engine and API tests | 104 of 104 |
+| Engine and API tests | 111 of 111 |
 | Flow checks, Chrome | 46 of 46 |
 | Flow checks, WebKit | 46 of 46 |
 | Automated WCAG A and AA checks (axe) on the screens in those flows | No violations |
+| Text that overlaps other text, six widths from 360 to 1280, English and Spanish, both engines | None. This check was added after a score was found over a name on wide screens |
+
+The engine and API tests are in this repository (`npm test`). The browser checks were run with local scripts that are not part of it.
 
 ## Suggestions not taken
 

@@ -59,7 +59,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   const clock = options.clock ?? (() => new Date());
   const store = new Store(options.dbPath ?? ':memory:', clock());
   const schedule =
-    options.scheduleSource ?? new MockScheduleSource((id, slot) => store.overlapsBooking(id, slot), clock());
+    options.scheduleSource ?? new MockScheduleSource(undefined, clock());
   const app = Fastify({ logger: options.logger ?? false });
   app.addHook('onClose', async () => store.close());
   app.addHook('onSend', async (req, reply) => {
@@ -78,7 +78,12 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
       timer = setTimeout(() => reject(new Error(`No answer within ${limit} ms`)), limit);
     });
     try {
-      return await Promise.race([source.getOpenSlots(ids, now), timeout]);
+      const open = await Promise.race([source.getOpenSlots(ids, now), timeout]);
+      // Bookings made here are not in the scheduling system, so they are removed from its answer.
+      const isBooked = store.bookedSlots();
+      return Object.fromEntries(
+        Object.entries(open).map(([id, slots]) => [id, slots.filter((slot) => !isBooked(id, slot))]),
+      );
     } catch (error) {
       app.log.warn({ err: error }, 'schedule source failed');
       return null;

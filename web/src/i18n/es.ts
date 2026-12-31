@@ -8,7 +8,7 @@ export const ES: Record<string, string> = {
   'Prototype': 'Prototipo',
   'Prototype for the LunaJoy product challenge': 'Prototipo para el reto de producto de LunaJoy',
   'Check in or change clinician': 'Evaluar una sesión o cambiar de especialista',
-  'Ops view': 'Vista interna (en inglés)',
+  'For reviewers: ops view': 'Para evaluadores: vista interna (en inglés)',
   'Try again': 'Intentar de nuevo',
   'Retry': 'Reintentar',
   'Undo': 'Deshacer',

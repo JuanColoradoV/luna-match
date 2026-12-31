@@ -39,19 +39,19 @@ Select **Show my matches**. Expect four clinicians: Mariana Solís as the recomm
 
 **3. Consent before relaxing a preference (30 seconds).** Use **Change answers** again: Therapy, state **Alaska**, language **English**, clinician gender **Man**. No available clinician matches every preference, so no one is shown. Select **Include clinicians of any gender**. The results appear with a note of what you chose, and an **Undo** button.
 
-**4. Ops view and an outage (40 seconds).** Select **Ops view** in the footer. Open **Simulator**, keep "Postpartum therapy in Texas, urgent", and turn on **Simulate a schedule outage**. Availability and time fit drop to weight 0, the other weights are rescaled, and candidates are still ranked. This is a what-if: it changes nothing live. The **Audit log** tab shows the funnel, rules and points behind your earlier matches.
+**4. Ops view and an outage (40 seconds).** Select **For reviewers: ops view** in the footer. Open **Simulator**, keep "Postpartum therapy in Texas, urgent", and turn on **Simulate a schedule outage**. Availability and time fit drop to weight 0, the other weights are rescaled, and candidates are still ranked. This is a what-if: it changes nothing live. The **Audit log** tab shows the funnel, rules and points behind your earlier matches.
 
-**5. Switching clinicians (30 seconds).** Open `/switch` (or book a time and follow "Preview the after-session check-in"). Choose any clinician and how many sessions you had.
+**5. Switching clinicians (30 seconds).** Open `/switch` (or book a time and follow the check-in link in the confirmation). Choose any clinician and how many sessions you had.
 
 | Sessions entered | Result |
 |---|---|
 | 1 session rated 2 | Try one more session |
 | 2 sessions rated 2 | You can switch clinicians |
-| Any session with "I felt unsafe or disrespected" | A care navigator will help |
+| Any session with "I felt unsafe or disrespected" | You can change clinicians now, and that clinician is left out of the next search |
 
 ## Setup
 
-Requires Node 22 or later.
+Requires Node 22.12 or later (22 or 24 LTS).
 
 ```bash
 npm ci
@@ -66,7 +66,7 @@ npm run dev        # API on http://localhost:3001, web on http://localhost:5173
 | `npm run build` | Builds the web app and bundles the server into `dist/` |
 | `npm start` | Serves the built app and API (`PORT`, default 3001) |
 
-`DATABASE_PATH` sets a SQLite file. Without it the database lives in memory and resets on restart, which is how the free demo runs. `render.yaml` describes the deployment.
+`SCHEDULE_API_URL` replaces the dummy scheduling API with another server. `DATABASE_PATH` sets a SQLite file. Without it the database lives in memory and resets on restart, which is how the free demo runs. `render.yaml` describes the deployment.
 
 ## API
 
@@ -80,6 +80,7 @@ Every route is served at the root and under `/api`.
 | `GET /clinicians` | Mock clinicians. Filters: `state`, `language`, `gender`, `specialty`, `appointment_type` |
 | `GET /clinicians/:id/slots` | Open times |
 | `POST /appointments` | Book a time from a match |
+| `DELETE /appointments/:id` | Cancel a booking and free the time |
 | `POST /switch` | Switch decision from session feedback |
 | `GET /ops/config` | Base weights and override rules |
 | `GET /ops/matches`, `GET /ops/matches/:id` | Latest 50 audits, one full audit |
@@ -98,7 +99,7 @@ curl -s -X POST http://localhost:3001/api/match \
        "preferred_time_slots":["evening"],"urgency_level":"immediate"}'
 ```
 
-Trimmed response from a run at 08:09 Texas time on 31 December 2026 (first of four results, two of its openings, `bio` omitted):
+Trimmed response from a run at 08:09 Texas time on 31 December 2026 (first of four results, two of its openings; `bio`, `covers_needs` and `matched_times` omitted):
 
 ```json
 {
@@ -260,7 +261,7 @@ Status: **Done**, **Mocked** (works against stand-in data), **Partial**, **Futur
 | Requirement | Status | Where |
 |---|---|---|
 | Weights, override rules, fallbacks | Done | `server/config.ts`, `engine/rules.ts`, `engine/eligibility.ts` |
-| Real-time data sources (e.g. data lake) | Mocked | `ScheduleSource` interface with a mock in `server/schedule.ts`. No external system or data lake is connected |
+| Real-time data sources (e.g. data lake) | Mocked | Availability is read over HTTP on every match (`HttpScheduleSource` in `server/schedule.ts`) from a dummy scheduling API (`server/scheduler-api.ts`). `SCHEDULE_API_URL` points it at another server with the same contract. No real system or data lake is connected |
 | Log all match outcomes | Done | Every successful match writes an append-only audit row; bookings are stored with their `match_id`; switch decisions are logged. Rejected requests go to the server log only |
 | Scalability across states, providers, complexity | Partial | Design in [architecture](docs/architecture.md#scaling). Not load tested |
 
@@ -288,8 +289,8 @@ Status: **Done**, **Mocked** (works against stand-in data), **Partial**, **Futur
 | 30-minute walkthrough | Prepared on request | |
 | Bonus: `GET /match/explain` | Done | Deterministic text templates, not a language model |
 | Bonus: React UI for intake and matching | Done | `web/` |
-| Bonus: external scheduling API | Mocked | In-process mock behind `ScheduleSource`, not a network API |
-| Bonus: tests | Done | `server/test/`, 104 tests at the time of writing |
+| Bonus: external scheduling API (dummy/mock) | Done | Separate HTTP server with its own data, `server/scheduler-api.ts`. It runs beside the app so the free demo needs one host |
+| Bonus: tests | Done | `server/test/`, 111 tests at the time of writing |
 
 ## Project structure
 
@@ -301,7 +302,8 @@ server/
   test/      Vitest suite
   app.ts     Routes
   store.ts   SQLite: clinicians, load, audit, appointments
-  schedule.ts  ScheduleSource interface and mock
+  schedule.ts  ScheduleSource interface, HTTP client and mock
+  scheduler-api.ts  Dummy external scheduling API
   switching.ts Switch policy
   config.ts  Every tunable number
 web/         React app: patient flow, check-in, Ops view

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { Slot } from '../shared/types.ts';
 import { localParts, zonedToUtc } from './engine/time.ts';
 import schedules from './data/schedules.json' with { type: 'json' };
@@ -44,10 +45,10 @@ export class MockScheduleSource implements ScheduleSource {
     if (!pattern) return [];
     const today = localParts(now, pattern.timezone);
     const from = localParts(this.anchor, pattern.timezone);
-    const firstDay = Date.UTC(from.year, from.month, from.day + pattern.first_day);
+    const firstDay = Date.UTC(from.year, from.month - 1, from.day + pattern.first_day);
     const slots: Slot[] = [];
     for (let offset = 0; offset < HORIZON_DAYS; offset++) {
-      if (Date.UTC(today.year, today.month, today.day + offset) < firstDay) continue;
+      if (Date.UTC(today.year, today.month - 1, today.day + offset) < firstDay) continue;
       const weekday = (today.weekday + offset) % 7;
       if (!pattern.weekdays.includes(weekday)) continue;
       for (const time of pattern.times) {
@@ -58,6 +59,40 @@ export class MockScheduleSource implements ScheduleSource {
       }
     }
     return slots;
+  }
+}
+
+const availabilitySchema = z.object({
+  as_of: z.iso.datetime(),
+  availability: z.record(
+    z.string(),
+    z.array(z.object({ start: z.iso.datetime(), duration_minutes: z.number().int().positive() })),
+  ),
+});
+
+/** Reads live availability from a scheduling API. Any error rejects, and matching carries on without times. */
+export class HttpScheduleSource implements ScheduleSource {
+  constructor(
+    private baseUrl: string,
+    private timeoutMs = 1500,
+  ) {}
+
+  async getOpenSlots(clinicianIds: string[], now: Date): Promise<Record<string, Slot[]>> {
+    if (clinicianIds.length === 0) return {};
+    const url = new URL('/v1/availability', this.baseUrl);
+    url.searchParams.set('clinician_ids', clinicianIds.join(','));
+    url.searchParams.set('from', now.toISOString());
+    const response = await fetch(url, { signal: AbortSignal.timeout(this.timeoutMs) });
+    if (!response.ok) throw new Error(`Scheduling API answered ${response.status}`);
+    const { availability } = availabilitySchema.parse(await response.json());
+    return Object.fromEntries(
+      clinicianIds.map((id) => [
+        id,
+        (availability[id] ?? [])
+          .filter((slot) => new Date(slot.start) > now)
+          .sort((a, b) => Date.parse(a.start) - Date.parse(b.start)),
+      ]),
+    );
   }
 }
 

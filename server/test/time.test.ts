@@ -65,4 +65,11 @@ describe('mock schedule', () => {
     expect((await starts(NOW))[0]).toBe(opening);
     expect((await starts(new Date('2027-01-01T13:00:00.000Z')))[0]).toBe(opening);
   });
+
+  it('counts skipped days across the end of a month', async () => {
+    const started = new Date('2027-01-31T18:00:00.000Z');
+    const source = new MockScheduleSource(() => false, started, [{ ...pattern, weekdays: [0, 1, 2, 3, 4, 5, 6], first_day: 1 }]);
+    const { a } = await source.getOpenSlots(['a'], new Date('2027-02-01T13:00:00.000Z'));
+    expect(a![0]!.start).toBe('2027-02-01T15:00:00.000Z');
+  });
 });

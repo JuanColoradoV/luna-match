@@ -139,17 +139,22 @@ export class Store {
     });
   }
 
-  /** True when a booked session shares any minute with this slot. */
-  overlapsBooking(clinicianId: string, slot: Slot): boolean {
-    const start = Date.parse(slot.start);
-    const end = start + slot.duration_minutes * MINUTE_MS;
-    const booked = this.db
-      .prepare('SELECT slot_start, duration_minutes FROM appointments WHERE clinician_id = ?')
-      .all(clinicianId) as { slot_start: string; duration_minutes: number }[];
-    return booked.some((b) => {
-      const from = Date.parse(b.slot_start);
-      return start < from + b.duration_minutes * MINUTE_MS && from < end;
-    });
+  /** A check for one request: true when a booked session shares any minute with the slot. Reads bookings once. */
+  bookedSlots(): (clinicianId: string, slot: Slot) => boolean {
+    const rows = this.db.prepare('SELECT clinician_id, slot_start, duration_minutes FROM appointments').all() as {
+      clinician_id: string;
+      slot_start: string;
+      duration_minutes: number;
+    }[];
+    const booked = Map.groupBy(rows, (row) => row.clinician_id);
+    return (clinicianId, slot) => {
+      const start = Date.parse(slot.start);
+      const end = start + slot.duration_minutes * MINUTE_MS;
+      return (booked.get(clinicianId) ?? []).some((b) => {
+        const from = Date.parse(b.slot_start);
+        return start < from + b.duration_minutes * MINUTE_MS && from < end;
+      });
+    };
   }
 
   /** Atomic: the slot is taken and the caseload grows together, or neither happens. */
@@ -159,7 +164,7 @@ export class Store {
       if (this.db.prepare('SELECT 1 FROM appointments WHERE match_id = ?').get(matchId)) {
         throw new AlreadyBookedError('This match already has an appointment');
       }
-      if (this.overlapsBooking(clinician.id, { start: slotStart, duration_minutes: durationMinutes })) {
+      if (this.bookedSlots()(clinician.id, { start: slotStart, duration_minutes: durationMinutes })) {
         throw new SlotTakenError('Overlaps a booked session');
       }
       const room = this.db

@@ -40,7 +40,7 @@ The Privacy Rule, breach notification, state law and any substance use records n
 - No name, email, phone, account, cookie or analytics.
 - The app's request logs leave out IP addresses, record ids and answers. A test checks this.
 - API responses are never cached, and the site cannot be framed or indexed.
-- Patients never receive weights or clinician load.
+- Patient-facing responses never include weights or clinician load. The ops view does, and it is open in this demo.
 - The first screen asks people not to enter real health information.
 
 ## Order of work

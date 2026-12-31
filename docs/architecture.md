@@ -19,7 +19,7 @@ flowchart LR
     SS[ScheduleSource interface]
   end
   DB[(SQLite: clinicians, load, exposure, audit, appointments)]
-  M[Mock schedule from weekly patterns]
+  M[Dummy scheduling API, separate HTTP server]
 
   P --> API
   C --> API
@@ -29,7 +29,7 @@ flowchart LR
   API --> SW
   API --> SS
   API --> DB
-  SS --> M
+  SS -->|GET /v1/availability| M
   SS -. production .-> EHR[EHR or scheduling feed]
 ```
 
@@ -91,7 +91,7 @@ Rejected:
 |---|---|---|
 | Database | SQLite, in memory on the free host | Postgres with migrations and backups |
 | Clinician data | JSON seed | Sync from the credentialing and HR systems of record |
-| Schedule | `MockScheduleSource` | EHR or scheduling feed, or a data lake, behind the same `ScheduleSource` interface, with a cache, a freshness timestamp, timeouts and retries |
+| Schedule | `HttpScheduleSource` reading a dummy API on every match | EHR or scheduling feed, or a data lake, behind the same `ScheduleSource` interface, with a cache, a freshness timestamp, timeouts and retries |
 | Load | Seed values plus bookings | Real caseload and session data |
 | Ops access | `/ops` is open | Single sign-on, role-based access, access logging |
 | Patient identity | None | Authentication; matches and bookings tied to a patient |

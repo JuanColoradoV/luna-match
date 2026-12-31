@@ -12,7 +12,7 @@ flowchart TD
   F --> D
   C --> D[Weighted score 0 to 100]
   D --> E[Override rules: boosts and caps]
-  E --> G[Sort: in network first, then score]
+  E --> G[Sort: clinical fit, then in network, then score]
   G --> H[Top 10 to the patient, full list to the audit]
 ```
 
@@ -28,7 +28,7 @@ flowchart TD
 score = round( cap( min(100, sum(raw_i * weight_i) + perinatal_bonus) ) )
 ```
 
-`raw_i` is 0 to 1. Effective weights always sum to 100.
+`raw_i` is 0 to 1. Effective weights sum to 100. The one exception is a simulator run that leaves no usable factor, such as availability alone during an outage: every weight is 0.
 
 | Factor | Base weight | Raw value | Why this weight |
 |---|---|---|---|
@@ -40,7 +40,7 @@ score = round( cap( min(100, sum(raw_i * weight_i) + perinatal_bonus) ) )
 
 These weights are a starting hypothesis, not a fitted result.
 
-`recent_exposure` is the number of times a clinician appeared in the top 3 in the last 24 hours, counted once per visit so that refining a search does not penalise anyone. Capacity (70%) counts more than exposure (30%): a full caseload is a harder fact than recent visibility.
+`recent_exposure` is the number of times a clinician appeared in the top 3 in the last 24 hours, counted once per visit (by `session_id`, which the web app always sends; an API call without it counts each time) so that refining a search does not penalise anyone. Capacity (70%) counts more than exposure (30%): a full caseload is a harder fact than recent visibility.
 
 Time windows use the main time zone of the patient's state: mornings before 12:00, afternoons 12:00 to 17:00, evenings from 17:00, weekends any time on Saturday or Sunday.
 
