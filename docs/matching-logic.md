@@ -40,7 +40,7 @@ score = round( cap( min(100, sum(raw_i * weight_i) + perinatal_bonus) ) )
 
 These weights are a starting hypothesis, not a fitted result.
 
-`recent_exposure` is the number of times a clinician appeared in the top 3 in the last 24 hours. Capacity (70%) counts more than exposure (30%): a full caseload is a harder fact than recent visibility.
+`recent_exposure` is the number of times a clinician appeared in the top 3 in the last 24 hours, counted once per visit so that refining a search does not penalise anyone. Capacity (70%) counts more than exposure (30%): a full caseload is a harder fact than recent visibility.
 
 Time windows use the main time zone of the patient's state: mornings before 12:00, afternoons 12:00 to 17:00, evenings from 17:00, weekends any time on Saturday or Sunday.
 
@@ -147,7 +147,7 @@ Full types: `shared/types.ts`.
 
 **Audit:** match_id, created_at, engine_version, request, weights, funnel[{step, remaining}], relaxed[], schedule_status, candidates[{clinician_id, full_name, rank, score, factors[{factor, raw, weight, points, detail}], rules_applied[]}], duration_ms.
 
-**Storage (SQLite):** `clinicians(id, data)`, `clinician_load(clinician_id, active_patients, capacity)`, `match_exposure(clinician_id, shown_at)`, `match_audit(match_id, created_at, data)` with triggers that reject update and delete, `appointments(confirmation_id, match_id, clinician_id, slot_start, duration_minutes)` with a unique clinician and slot.
+**Storage (SQLite):** `clinicians(id, data)`, `clinician_load(clinician_id, active_patients, capacity)`, `match_exposure(clinician_id, shown_at, session_id)`, `match_audit(match_id, created_at, data)` and `switch_audit(created_at, clinician_id, data)`, both with triggers that reject update and delete, `appointments(confirmation_id, match_id, clinician_id, slot_start, duration_minutes)` with a unique clinician and slot.
 
 ## Switch policy
 

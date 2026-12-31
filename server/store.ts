@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import Database from 'better-sqlite3';
-import type { Appointment, Clinician, ClinicianLoad, MatchAudit, MatchAuditSummary } from '../shared/types.ts';
+import type {
+  Appointment, Clinician, ClinicianLoad, MatchAudit, MatchAuditSummary, SwitchRequest, SwitchResponse,
+} from '../shared/types.ts';
 import { THRESHOLDS } from './config.ts';
 import { HOUR_MS } from './engine/time.ts';
 import clinicianSeed from './data/clinicians.json' with { type: 'json' };
@@ -14,13 +16,20 @@ const SCHEMA = `
     capacity INTEGER NOT NULL
   );
   -- One row per top-3 appearance, so match_count is a rolling window.
-  CREATE TABLE IF NOT EXISTS match_exposure (clinician_id TEXT NOT NULL, shown_at INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS match_exposure (
+    clinician_id TEXT NOT NULL, shown_at INTEGER NOT NULL, session_id TEXT
+  );
   CREATE TABLE IF NOT EXISTS match_audit (match_id TEXT PRIMARY KEY, created_at TEXT NOT NULL, data TEXT NOT NULL);
   -- The audit trail is append-only.
   CREATE TRIGGER IF NOT EXISTS match_audit_no_update BEFORE UPDATE ON match_audit
     BEGIN SELECT RAISE(ABORT, 'match_audit is append-only'); END;
   CREATE TRIGGER IF NOT EXISTS match_audit_no_delete BEFORE DELETE ON match_audit
     BEGIN SELECT RAISE(ABORT, 'match_audit is append-only'); END;
+  CREATE TABLE IF NOT EXISTS switch_audit (created_at TEXT NOT NULL, clinician_id TEXT NOT NULL, data TEXT NOT NULL);
+  CREATE TRIGGER IF NOT EXISTS switch_audit_no_update BEFORE UPDATE ON switch_audit
+    BEGIN SELECT RAISE(ABORT, 'switch_audit is append-only'); END;
+  CREATE TRIGGER IF NOT EXISTS switch_audit_no_delete BEFORE DELETE ON switch_audit
+    BEGIN SELECT RAISE(ABORT, 'switch_audit is append-only'); END;
   CREATE TABLE IF NOT EXISTS appointments (
     confirmation_id TEXT PRIMARY KEY,
     match_id TEXT NOT NULL,
@@ -47,7 +56,7 @@ export class Store {
   private seed(now: Date) {
     const profile = this.db.prepare('INSERT INTO clinicians VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data');
     const load = this.db.prepare('INSERT OR IGNORE INTO clinician_load VALUES (?, ?, ?)');
-    const exposure = this.db.prepare('INSERT INTO match_exposure VALUES (?, ?)');
+    const exposure = this.db.prepare('INSERT INTO match_exposure VALUES (?, ?, NULL)');
     this.db.transaction(() => {
       for (const c of clinicianSeed) profile.run(c.id, JSON.stringify(c));
       for (const l of loadSeed) {
@@ -79,14 +88,23 @@ export class Store {
     return Object.fromEntries(rows.map((r) => [r.clinician_id, r]));
   }
 
-  /** Writes the audit row and counts the exposure of the top clinicians. */
-  recordMatch(audit: MatchAudit) {
+  /** Writes the audit row and counts each top clinician once per session, so refining a search does not penalise them. */
+  recordMatch(audit: MatchAudit, sessionId?: string) {
     const at = Date.parse(audit.created_at);
     this.db.transaction(() => {
       this.db.prepare('INSERT INTO match_audit VALUES (?, ?, ?)').run(audit.match_id, audit.created_at, JSON.stringify(audit));
-      const exposure = this.db.prepare('INSERT INTO match_exposure VALUES (?, ?)');
-      for (const c of audit.candidates.slice(0, THRESHOLDS.exposureTopN)) exposure.run(c.clinician_id, at);
+      const seen = this.db.prepare('SELECT 1 FROM match_exposure WHERE clinician_id = ? AND session_id = ?');
+      const exposure = this.db.prepare('INSERT INTO match_exposure VALUES (?, ?, ?)');
+      for (const { clinician_id } of audit.candidates.slice(0, THRESHOLDS.exposureTopN)) {
+        if (!sessionId || !seen.get(clinician_id, sessionId)) exposure.run(clinician_id, at, sessionId ?? null);
+      }
     })();
+  }
+
+  recordSwitch(request: SwitchRequest, outcome: SwitchResponse, now: Date) {
+    this.db
+      .prepare('INSERT INTO switch_audit VALUES (?, ?, ?)')
+      .run(now.toISOString(), request.clinician_id, JSON.stringify({ feedback: request.feedback, outcome }));
   }
 
   /** The given match, or the latest one when no id is passed. */

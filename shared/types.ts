@@ -17,6 +17,8 @@ export interface MatchRequest {
   urgency_level: Urgency;
   /** Preferences the patient explicitly agreed to set aside. Nothing is relaxed without this. */
   allow_relaxing?: RelaxedPreference[];
+  /** Random per visit. Lets repeated searches in one visit count as a single exposure. */
+  session_id?: string;
 }
 
 export interface Clinician {

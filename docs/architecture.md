@@ -114,7 +114,7 @@ Rejected:
 | Failure | Behaviour |
 |---|---|
 | Schedule source errors | Match still returns; availability and time fit get weight 0; notice "We cannot confirm appointment times right now"; booking and slot lookup return 503 |
-| Schedule source hangs | **Not handled.** There is no timeout yet |
+| Schedule source hangs | After 1.5 seconds it is treated as down, and the match continues as above |
 | Invalid input | 400 with field messages |
 | Slot taken, or clinician full, between match and booking | 409; the web app offers other times |
 | Nobody eligible | Empty list, offer to widen preferences if that would help, care navigation flag |
@@ -138,5 +138,5 @@ In a real service, intake answers (state, insurance, clinical needs) linked to a
 - `GET /match/explain` without `match_id` returns the latest match from any visitor. The web app always sends the id.
 - There is no patient identity: booking checks only that the clinician was in that match.
 - Data resets when the free instance restarts or sleeps.
-- The schedule is mocked and there is no source timeout.
+- The schedule is mocked.
 - No rate limiting.

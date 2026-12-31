@@ -22,6 +22,7 @@ export interface AppOptions {
   dbPath?: string;
   clock?: () => Date;
   scheduleSource?: ScheduleSource;
+  scheduleTimeoutMs?: number;
   /** Directory of the built web app; ignored when it does not exist. */
   webDir?: string;
   logger?: FastifyServerOptions['logger'];
@@ -41,13 +42,20 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   const app = Fastify({ logger: options.logger ?? false });
   app.addHook('onClose', async () => store.close());
 
-  /** null means the scheduling system is down; matching carries on without it. */
+  /** null means the scheduling system is down or too slow; matching carries on without it. */
   async function openSlots(source: ScheduleSource, ids: string[], now: Date): Promise<Record<string, Slot[]> | null> {
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      const limit = options.scheduleTimeoutMs ?? THRESHOLDS.scheduleTimeoutMs;
+      timer = setTimeout(() => reject(new Error(`No answer within ${limit} ms`)), limit);
+    });
     try {
-      return await source.getOpenSlots(ids, now);
+      return await Promise.race([source.getOpenSlots(ids, now), timeout]);
     } catch (error) {
       app.log.warn({ err: error }, 'schedule source failed');
       return null;
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -71,7 +79,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     api.get('/health', async () => ({ status: 'ok' }));
 
     api.post('/match', async (req) => {
-      const request = matchRequestSchema.parse(req.body);
+      const { session_id, ...request } = matchRequestSchema.parse(req.body);
       const startedAt = performance.now();
       const now = clock();
       const result = runMatch(await engineInput(request, schedule, now));
@@ -87,7 +95,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
         candidates: result.ranked.map(toScoredCandidate),
         duration_ms: Math.round((performance.now() - startedAt) * 100) / 100,
       };
-      store.recordMatch(audit);
+      store.recordMatch(audit, session_id);
       return {
         match_id: audit.match_id,
         timezone: result.timezone,
@@ -162,7 +170,9 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     api.post('/switch', async (req, reply) => {
       const body = switchSchema.parse(req.body);
       if (!store.clinician(body.clinician_id)) return notFound(reply, 'We could not find that clinician.');
-      return decideSwitch(body.feedback) satisfies SwitchResponse;
+      const outcome: SwitchResponse = decideSwitch(body.feedback);
+      store.recordSwitch(body, outcome, clock());
+      return outcome;
     });
 
     api.get('/ops/config', async () => ({

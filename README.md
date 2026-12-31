@@ -253,7 +253,7 @@ Status: **Done**, **Mocked** (works against stand-in data), **Partial**, **Futur
 |---|---|---|
 | Weights, override rules, fallbacks | Done | `server/config.ts`, `engine/rules.ts`, `engine/eligibility.ts` |
 | Real-time data sources (e.g. data lake) | Mocked | `ScheduleSource` interface with a mock in `server/schedule.ts`. No external system or data lake is connected |
-| Log all match outcomes | Partial | Every successful match writes an append-only audit row; bookings are stored with their `match_id`. Switch decisions are not stored |
+| Log all match outcomes | Partial | Every successful match writes an append-only audit row; bookings are stored with their `match_id`; switch decisions are logged. Rejected requests go to the server log only |
 | Scalability across states, providers, complexity | Partial | Design in [architecture](docs/architecture.md#scaling). Not load tested |
 
 ### Switching clinicians (optional)

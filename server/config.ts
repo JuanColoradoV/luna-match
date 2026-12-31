@@ -28,6 +28,7 @@ export const THRESHOLDS = {
   maxOpenings: 6,
   exposureTopN: 3,
   exposureWindowHours: 24,
+  scheduleTimeoutMs: 1500,
 };
 
 export const RULES = {

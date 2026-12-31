@@ -131,7 +131,7 @@ Roll back to the current process if, against the shadow baseline (thresholds are
 
 ## Roadmap
 
-**Now (before real patients):** authentication on Ops and patient identity; Postgres; real clinician and schedule feed with timeouts; care navigation queue; store feedback and switch decisions; count exposure per patient, not per search.
+**Now (before real patients):** authentication on Ops and patient identity; Postgres; real clinician and schedule feed; care navigation queue; block switching until feedback is given; count exposure per patient, not per visit.
 
 **Next:** enforce the switch policy at booking; event tracking for the metrics above; specific days and times; "preferred" versus "required" preferences; needs that require a specialist.
 

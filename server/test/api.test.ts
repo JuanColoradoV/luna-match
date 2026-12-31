@@ -91,6 +91,27 @@ describe('POST /match', () => {
     expect((await get(`/clinicians/${id}/slots`)).statusCode).toBe(503);
   });
 
+  it('still matches when the schedule source hangs', async () => {
+    await app.close();
+    app = start({ scheduleSource: { getOpenSlots: () => new Promise(() => {}) }, scheduleTimeoutMs: 20 });
+    const body = await doMatch();
+    expect(body.schedule_status).toBe('unavailable');
+    expect(body.results.length).toBeGreaterThan(0);
+  });
+
+  it('counts a clinician once per session, however often the search is refined', async () => {
+    const total = async () =>
+      (await get('/ops/load')).json().clinicians.reduce((sum: number, c: { match_count: number }) => sum + c.match_count, 0);
+    const before = await total();
+    await doMatch({ session_id: 's1' });
+    const once = await total();
+    await doMatch({ session_id: 's1' });
+    expect(once).toBe(before + 3);
+    expect(await total()).toBe(once);
+    await doMatch({ session_id: 's2' });
+    expect(await total()).toBeGreaterThan(once);
+  });
+
   it('counts exposure for the top three only', async () => {
     const count = async () =>
       new Map<string, number>((await get('/ops/load')).json().clinicians.map((c: { clinician_id: string; match_count: number }) => [c.clinician_id, c.match_count]));
