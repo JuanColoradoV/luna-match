@@ -187,7 +187,7 @@ describe('other endpoints', () => {
     const config = (await get('/ops/config')).json();
     expect(config.weights).toEqual(weights);
     expect(config.rules.map((r: { id: string }) => r.id)).toEqual([
-      'medication_ignores_needs', 'urgent_boosts_availability', 'urgent_without_opening_cap', 'in_network_first', 'perinatal_certified_boost',
+      'medication_ignores_needs', 'urgent_boosts_availability', 'urgent_without_opening_cap', 'specialty_mismatch_cap', 'in_network_first', 'perinatal_certified_boost',
     ]);
     const body = await doMatch();
     const [summary] = (await get('/api/ops/matches')).json();
