@@ -33,7 +33,7 @@ Select **Show my matches**. Expect four clinicians: three under "In your network
 
 **3. Consent before relaxing a preference (30 seconds).** Choose Therapy, state **Alaska**, language **English**, clinician gender **Man**. No one meets every preference, so no one is shown. Select **Include clinicians of any gender (3 available)**. The results appear with a note of what you chose, and an **Undo** button.
 
-**4. Ops view and an outage (40 seconds).** Select **Ops view** in the header. Open **Simulator**, keep "Postpartum therapy in Texas, urgent", and turn on **Schedule system outage**. Availability and time fit drop to weight 0, the other weights are rescaled, and candidates are still ranked. This is a what-if: it changes nothing live. The **Audit log** tab shows the funnel, rules and points behind your earlier matches.
+**4. Ops view and an outage (40 seconds).** Select **For reviewers: internal ops view** in the footer. Open **Simulator**, keep "Postpartum therapy in Texas, urgent", and turn on **Schedule system outage**. Availability and time fit drop to weight 0, the other weights are rescaled, and candidates are still ranked. This is a what-if: it changes nothing live. The **Audit log** tab shows the funnel, rules and points behind your earlier matches.
 
 **5. Switching clinicians (30 seconds).** Open `/switch` (or book a time and follow "Preview the after-session check-in"). Choose any clinician and how many sessions you had.
 
@@ -245,7 +245,7 @@ Status: **Done**, **Mocked** (works against stand-in data), **Partial**, **Futur
 | Insurance priority | Done | Weight plus in-network-first ordering among clinicians with the same clinical fit |
 | Load balancing | Done | Caseload and recent exposure (`scoring.ts`, `store.ts`). Seed data is mocked |
 | Clinical match score (optional/future) | Future | Only specialty overlap and a PMH-C boost today. No trauma-informed or LGBTQ+ affirming attributes |
-| Prioritization not visible to patients | Partial | Patient responses carry no weights or load. `/ops` is open and linked in the header for the demo |
+| Prioritization not visible to patients | Partial | Patient responses carry no weights or load. `/ops` is a separate page, open without sign-in and linked in the footer so reviewers can find it |
 
 ### Engine
 
