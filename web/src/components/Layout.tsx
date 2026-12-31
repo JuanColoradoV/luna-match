@@ -37,7 +37,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <footer className="site-footer">
         {!isOps && <CrisisLines />}
         <nav className="demo-note" aria-label={t('Prototype')}>
-          <span>{t('Prototype for the LunaJoy product challenge')}</span>
+          <span>© 2026 Juan David Colorado. {t('Prototype for the LunaJoy product challenge')}</span>
           <Link to="/switch">{t('Check in or change clinician')}</Link>
           {!isOps && <Link to="/ops">{t('Ops view')}</Link>}
         </nav>

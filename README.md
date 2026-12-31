@@ -316,3 +316,7 @@ docs/        Architecture, matching logic, product decisions
 - [HIPAA readiness](docs/hipaa-readiness.md): what is in place, what is missing, and the order to close it
 - [Persona walkthroughs](docs/persona-walkthroughs.md): four simulated personas, what stopped them and what changed
 - [UX review](docs/ux-review.md): what was checked, what changed, what is still open
+
+## Rights
+
+© 2026 Juan David Colorado. All rights reserved. LunaJoy may review and run this work to evaluate my application. Any other use needs my written permission. See [LICENSE](LICENSE).

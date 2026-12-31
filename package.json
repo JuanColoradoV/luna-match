@@ -2,6 +2,8 @@
   "name": "luna-match",
   "version": "1.0.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Juan David Colorado",
   "type": "module",
   "description": "Smart clinician matching engine: explainable, weighted, auditable.",
   "engines": {
