@@ -69,7 +69,7 @@ export interface MatchedClinician {
   available: boolean;
   in_network: boolean;
   next_opening: string | null;
-  openings: Slot[]; // up to 6, preferred time windows first
+  openings: Slot[]; // up to 6 in time order: the next opening plus preferred windows first
   overlapping_attributes: string[]; // human-readable, e.g. 'Speaks Spanish'
 }
 

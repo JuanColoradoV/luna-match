@@ -270,12 +270,11 @@ describe('patient text', () => {
     ]);
   });
 
-  it('lists preferred openings first, at most six', () => {
+  it('offers the soonest opening plus preferred ones, in time order, at most six', () => {
     const pool = [{ clinician: clinician('a'), slots: inHours(1, 2, 3, 4, 5, 6, 8, 9) }];
     const result = match(pool, request({ preferred_time_slots: ['evening'] }));
     const openings = toMatchedClinician(result, result.ranked[0]!, NOW).openings;
-    expect(openings).toHaveLength(6);
-    expect(openings.slice(0, 2)).toEqual(inHours(8, 9));
+    expect(openings).toEqual(inHours(1, 2, 3, 4, 8, 9));
     expect(result.ranked[0]!.next_opening).toBe(inHours(1)[0]!.start);
   });
 

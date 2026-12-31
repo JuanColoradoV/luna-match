@@ -1,6 +1,6 @@
 /** Everything a patient reads. It never mentions weights or clinician load. */
 import { CLINICAL_NEEDS, GENDERS, INSURERS, LANGUAGES, STATES, labelOf } from '../../shared/options.ts';
-import type { Clinician, MatchAudit, MatchedClinician, MatchRequest, TimeSlot } from '../../shared/types.ts';
+import type { Clinician, MatchAudit, MatchedClinician, MatchRequest, Slot, TimeSlot } from '../../shared/types.ts';
 import { THRESHOLDS } from '../config.ts';
 import type { EngineResult, RankedClinician } from './match.ts';
 import { describeTime } from './time.ts';
@@ -57,6 +57,13 @@ function resultExplanation(result: EngineResult, r: RankedClinician, now: Date):
   return sentences.join(' ');
 }
 
+/** Always offers the soonest opening, since the text mentions it, then fills up with preferred times. */
+function openingsToShow(r: RankedClinician): Slot[] {
+  const soonest = r.openings.filter((s) => s.start === r.next_opening);
+  const others = r.openings.filter((s) => s.start !== r.next_opening);
+  return [...soonest, ...others].slice(0, THRESHOLDS.maxOpenings).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+}
+
 export function toMatchedClinician(result: EngineResult, r: RankedClinician, now: Date): MatchedClinician {
   const c = r.clinician;
   return {
@@ -73,7 +80,7 @@ export function toMatchedClinician(result: EngineResult, r: RankedClinician, now
     available: r.available,
     in_network: r.in_network,
     next_opening: r.next_opening,
-    openings: r.openings.slice(0, THRESHOLDS.maxOpenings),
+    openings: openingsToShow(r),
     overlapping_attributes: overlappingAttributes(result.request, r),
   };
 }

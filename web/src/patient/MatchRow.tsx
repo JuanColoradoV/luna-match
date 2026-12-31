@@ -25,7 +25,7 @@ export function MatchRow({ match, matchId, timezone, scheduleStatus, onRefresh, 
       <div className="match-row-body">
         <p>{match.explanation}</p>
         <Overlaps items={match.overlapping_attributes} />
-        <MatchFacts match={match} scheduleStatus={scheduleStatus} selfPay={selfPay} />
+        <MatchFacts match={match} scheduleStatus={scheduleStatus} timeZone={timezone} selfPay={selfPay} />
         <button
           type="button"
           className="button button-quiet disclosure"

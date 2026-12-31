@@ -1,4 +1,5 @@
 import { CalendarCheck, CalendarClock, CalendarX, Check, CircleHelp, ShieldCheck, Shield } from 'lucide-react';
+import { dayIn } from '../format.ts';
 import type { MatchedClinician, ScheduleStatus } from '../../../shared/types.ts';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -6,13 +7,16 @@ const HOUR_MS = 60 * 60 * 1000;
 interface MatchFactsProps {
   match: MatchedClinician;
   scheduleStatus: ScheduleStatus;
+  timeZone: string;
   /** Network status means nothing when the patient pays without insurance. */
   selfPay: boolean;
 }
 
-export function MatchFacts({ match, scheduleStatus, selfPay }: MatchFactsProps) {
+export function MatchFacts({ match, scheduleStatus, timeZone, selfPay }: MatchFactsProps) {
   const unknown = scheduleStatus === 'unavailable';
   const soon = !unknown && match.next_opening !== null && Date.parse(match.next_opening) - Date.now() <= HOUR_MS;
+  const today =
+    match.next_opening !== null && dayIn(match.next_opening, timeZone) === dayIn(new Date().toISOString(), timeZone);
   const Availability = unknown ? CircleHelp : soon ? CalendarClock : match.available ? CalendarCheck : CalendarX;
   const Network = match.in_network ? ShieldCheck : Shield;
 
@@ -24,9 +28,11 @@ export function MatchFacts({ match, scheduleStatus, selfPay }: MatchFactsProps) 
           ? 'Availability not confirmed'
           : soon
             ? 'Available within the hour'
-            : match.available
-            ? 'Available within 3 days'
-            : 'Not available within 3 days'}
+            : today
+              ? 'Available today'
+              : match.available
+                ? 'Available within 3 days'
+                : 'Not available within 3 days'}
       </li>
       {!selfPay && (
         <li className="fact">

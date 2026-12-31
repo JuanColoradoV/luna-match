@@ -113,8 +113,8 @@ Trimmed response from a run at 08:09 Texas time on 31 December 2026 (first of fo
       "in_network": true,
       "next_opening": "2026-12-31T14:30:00.000Z",
       "openings": [
-        { "start": "2026-12-31T23:00:00.000Z", "duration_minutes": 50 },
-        { "start": "2026-12-31T23:30:00.000Z", "duration_minutes": 50 }
+        { "start": "2026-12-31T14:30:00.000Z", "duration_minutes": 50 },
+        { "start": "2026-12-31T23:00:00.000Z", "duration_minutes": 50 }
       ],
       "overlapping_attributes": [
         "Licensed in Texas", "Speaks Spanish", "Accepts Aetna",
@@ -131,7 +131,7 @@ Trimmed response from a run at 08:09 Texas time on 31 December 2026 (first of fo
 }
 ```
 
-`openings` lists preferred time windows first, so it can start later than `next_opening`.
+`openings` always includes `next_opening`, then fills up with preferred time windows, in time order.
 
 ### Explain
 
@@ -253,7 +253,7 @@ Status: **Done**, **Mocked** (works against stand-in data), **Partial**, **Futur
 |---|---|---|
 | Weights, override rules, fallbacks | Done | `server/config.ts`, `engine/rules.ts`, `engine/eligibility.ts` |
 | Real-time data sources (e.g. data lake) | Mocked | `ScheduleSource` interface with a mock in `server/schedule.ts`. No external system or data lake is connected |
-| Log all match outcomes | Partial | Every successful match writes an append-only audit row; bookings are stored with their `match_id`; switch decisions are logged. Rejected requests go to the server log only |
+| Log all match outcomes | Done | Every successful match writes an append-only audit row; bookings are stored with their `match_id`; switch decisions are logged. Rejected requests go to the server log only |
 | Scalability across states, providers, complexity | Partial | Design in [architecture](docs/architecture.md#scaling). Not load tested |
 
 ### Switching clinicians (optional)
@@ -281,7 +281,7 @@ Status: **Done**, **Mocked** (works against stand-in data), **Partial**, **Futur
 | Bonus: `GET /match/explain` | Done | Deterministic text templates, not a language model |
 | Bonus: React UI for intake and matching | Done | `web/` |
 | Bonus: external scheduling API | Mocked | In-process mock behind `ScheduleSource`, not a network API |
-| Bonus: tests | Done | `server/test/`, 91 tests at the time of writing |
+| Bonus: tests | Done | `server/test/`, 93 tests at the time of writing |
 
 ## Project structure
 

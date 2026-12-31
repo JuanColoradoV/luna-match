@@ -42,7 +42,7 @@ export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, 
 
       <p className="top-match-reason">{match.explanation}</p>
       <Overlaps items={match.overlapping_attributes} />
-      <MatchFacts match={match} scheduleStatus={scheduleStatus} selfPay={selfPay} />
+      <MatchFacts match={match} scheduleStatus={scheduleStatus} timeZone={timezone} selfPay={selfPay} />
 
       <Booking
         match={match}
