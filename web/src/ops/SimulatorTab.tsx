@@ -191,7 +191,7 @@ function Comparison({ request, weights, outage }: { request: MatchRequest; weigh
     <div className={loading ? 'is-stale' : undefined} aria-busy={loading}>
       <SlowServerNote show={slow} />
       <p className="effective">
-        Effective weights:{' '}
+        Weights in use, after adjusting for urgency and factors that do not apply:{' '}
         {FACTORS.map((f) => `${f.label} ${points(data.effective_weights[f.id])}`).join(', ')}.
         {data.schedule_status === 'unavailable' && ' Schedule unavailable.'}
       </p>

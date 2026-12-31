@@ -440,6 +440,10 @@
 }
 
 @media (min-width: 640px) {
+  .confirm-bar {
+    flex-wrap: nowrap;
+  }
+
   .confirm-bar .button {
     flex: 0 0 auto;
   }

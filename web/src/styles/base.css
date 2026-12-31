@@ -226,6 +226,12 @@ a {
   padding-block: var(--space-4) var(--space-12);
 }
 
+@media (min-width: 640px) {
+  .page {
+    padding-top: var(--space-6);
+  }
+}
+
 .page:focus {
   outline: none;
 }
