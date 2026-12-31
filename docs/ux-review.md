@@ -42,8 +42,8 @@ How the patient flow was checked, what was wrong and what changed. This was a st
 
 ## Still open
 
-- Test with real patients, starting with people who prefer Spanish. The interface is English only.
-- Test with a screen reader and on physical phones.
+- Test with real patients, starting with people who prefer Spanish.
+- Test with a screen reader. The booking flow was tried by hand on one physical phone.
 - The ops tables scroll sideways on phones. They were designed for a laptop.
 - Collect contact details at booking, with a way to join, reschedule and cancel.
 

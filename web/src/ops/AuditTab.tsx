@@ -91,6 +91,8 @@ export function AuditTab() {
 function AuditDetail({ matchId, rules }: { matchId: string; rules: OpsConfig['rules'] }) {
   const load = useCallback((signal: AbortSignal) => api.opsMatch(matchId, signal), [matchId]);
   const { data, error, reload } = useLoad(load);
+  const explain = useCallback((signal: AbortSignal) => api.explain(matchId, signal), [matchId]);
+  const { data: plain } = useLoad(explain);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -113,6 +115,11 @@ function AuditDetail({ matchId, rules }: { matchId: string; rules: OpsConfig['ru
         · Schedule {data.schedule_status === 'live' ? 'live' : 'unavailable'} · Relaxed:{' '}
         {data.relaxed.join(', ') || 'none'}
       </p>
+      {plain && (
+        <p className="plain-reason">
+          <strong>In plain words:</strong> {plain.explanation}
+        </p>
+      )}
       <div className="audit-columns">
         <RequestList audit={data} />
         <Funnel audit={data} />

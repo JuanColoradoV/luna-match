@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/Layout.tsx';
+import { activate, chosenLang, subscribeLang, t } from './i18n/index.ts';
 import { OpsPage } from './ops/OpsPage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { SwitchPage } from './pages/SwitchPage.tsx';
@@ -15,9 +16,17 @@ const TITLES: Record<string, string> = {
 
 export function App() {
   const { pathname } = useLocation();
+  const chosen = useSyncExternalStore(subscribeLang, chosenLang);
+  const lang = pathname === '/ops' ? 'en' : chosen;
+  activate(lang); // Before the children render, so every text below reads the same language.
 
   useEffect(() => {
-    document.title = `${TITLES[pathname] ?? 'Page not found'} | LunaMatch`;
+    document.documentElement.lang = lang;
+    document.title = `${t(TITLES[pathname] ?? 'Page not found')} | LunaMatch`;
+  }, [pathname, lang]);
+
+  // Braces matter: newer browsers return a promise from scrollTo, and an effect may only return a cleanup.
+  useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
 

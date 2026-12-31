@@ -4,11 +4,12 @@ import type { AppointmentType, Urgency } from '../../../shared/types.ts';
 import { Choice } from '../components/Choice.tsx';
 import { FieldError } from '../components/Feedback.tsx';
 import { selfPayPrice } from './Results.tsx';
+import { t } from '../i18n/index.ts';
 import { answer, validate, type IntakeErrors, type IntakeState, type IntakeStep } from './intake.ts';
 
 const CARE_TYPES: { value: AppointmentType; label: string; hint: string }[] = [
   { value: 'therapy', label: 'Therapy', hint: 'Talk with a therapist' },
-  { value: 'medication', label: 'Medication', hint: 'Talk with a prescriber' },
+  { value: 'medication', label: 'Medication', hint: 'Talk with someone who can prescribe medicine' },
 ];
 
 const URGENCY: { value: Urgency; label: string }[] = [
@@ -35,7 +36,7 @@ export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy,
   const formRef = useRef<HTMLFormElement>(null);
   const uid = useId();
   const shows = (candidate: IntakeStep) => !step || step === candidate;
-  const optional = !step && <span className="optional">(optional)</span>;
+  const optional = !step && <span className="optional">{t('(optional)')}</span>;
 
   const set = <K extends keyof IntakeState>(key: K, next: IntakeState[K]) => {
     onChange(answer(value, key, next));
@@ -63,7 +64,7 @@ export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy,
       {shows(1) && (
         <>
           <fieldset className="field">
-            <legend>What kind of care are you looking for?</legend>
+            <legend>{t('What kind of care are you looking for?')}</legend>
             <div className="choice-pair care-types">
               {CARE_TYPES.map((option) => (
                 <Choice
@@ -81,16 +82,17 @@ export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy,
               ))}
             </div>
             <FieldError id={errorId('appointment_type')} message={errorFor('appointment_type')} />
+            <p className="meta care-hint">{t('Not sure? You can change this later and keep your answers.')}</p>
           </fieldset>
 
           {value.appointment_type === 'medication' && (
-            <p className="meta">You can talk about your symptoms with the prescriber at the visit.</p>
+            <p className="meta">{t('You can talk about your symptoms at the visit.')}</p>
           )}
 
           {value.appointment_type !== 'medication' && (
             <fieldset className="field">
               <legend>
-                What would you like help with? <span className="optional">(optional)</span>
+                {t('What would you like help with?')} <span className="optional">{t('(optional)')}</span>
               </legend>
               <div className="options options-many">
                 {CLINICAL_NEEDS.map((need) => (
@@ -135,11 +137,13 @@ export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy,
           />
         </div>
         <p className="meta">
-          State not listed? This demo covers {STATES.length} states and districts, so we cannot match you there yet.
+          {t('State not listed? This demo covers {count} states and districts, so we cannot match you there yet.', {
+            count: STATES.length,
+          })}
         </p>
         {value.insurance_provider === 'self_pay' && value.appointment_type && (
           <p>
-            <strong>Without insurance: {selfPayPrice({ appointment_type: value.appointment_type })}.</strong>
+            <strong>{t('Without insurance: {price}.', { price: selfPayPrice({ appointment_type: value.appointment_type }) })}</strong>
           </p>
         )}
         </>
@@ -170,7 +174,7 @@ export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy,
             />
           </div>
           <fieldset className="field">
-            <legend>When do you prefer to meet? {optional}</legend>
+            <legend>{t('When do you prefer to meet?')} {optional}</legend>
             <div className="options options-short">
               {TIME_SLOTS.map((slot) => (
                 <Choice
@@ -187,7 +191,7 @@ export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy,
           </fieldset>
 
           <fieldset className="field">
-            <legend>How soon would you like to start? {optional}</legend>
+            <legend>{t('How soon would you like to start?')} {optional}</legend>
             <div className="options options-long">
               {URGENCY.map((option) => (
                 <Choice
@@ -207,7 +211,7 @@ export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy,
 
       <div className="form-action">
         <button type="submit" className="button button-primary button-wide" disabled={busy}>
-          {busy ? 'Finding matches…' : submitLabel}
+          {t(busy ? 'Finding matches…' : submitLabel)}
         </button>
       </div>
     </form>
@@ -240,7 +244,7 @@ function SelectField({
   return (
     <div className="field">
       <label htmlFor={name}>
-        {label} {optional && <span className="optional">(optional)</span>}
+        {t(label)} {optional && <span className="optional">{t('(optional)')}</span>}
       </label>
       <select
         id={name}
@@ -252,12 +256,12 @@ function SelectField({
       >
         {placeholder && (
           <option value="" disabled>
-            {placeholder}
+            {t(placeholder)}
           </option>
         )}
         {options.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {t(option.label)}
           </option>
         ))}
       </select>

@@ -1,0 +1,220 @@
+/** Spanish for every patient-facing text, keyed by the English. Uses "usted" and gender-neutral titles. */
+export const ES: Record<string, string> = {
+  // Shared
+  'Skip to main content': 'Ir al contenido principal',
+  'In crisis?': '¿Crisis?',
+  'Call or text': 'Llame o escriba al',
+  'Urgent help': 'Ayuda urgente',
+  'Prototype': 'Prototipo',
+  'Prototype for the LunaJoy product challenge': 'Prototipo para el reto de producto de LunaJoy',
+  'Check in or change clinician': 'Evaluar una sesión o cambiar de especialista',
+  'Ops view': 'Vista interna (en inglés)',
+  'Try again': 'Intentar de nuevo',
+  'Retry': 'Reintentar',
+  'Undo': 'Deshacer',
+  'Back': 'Atrás',
+  'Waking up the demo server. This can take up to a minute the first time.':
+    'El servidor de la demo está iniciando. La primera vez puede tardar hasta un minuto.',
+  'Page not found': 'Página no encontrada',
+  'That address does not match a page here.': 'Esa dirección no corresponde a ninguna página.',
+  'Find a clinician who fits': 'Encuentre a su especialista',
+
+  'Today': 'Hoy', 'Tomorrow': 'Mañana',
+
+  // Options
+  'English': 'Inglés', 'Spanish': 'Español', 'Portuguese': 'Portugués', 'Mandarin': 'Mandarín', 'Hindi': 'Hindi',
+  'District of Columbia': 'Distrito de Columbia', 'North Carolina': 'Carolina del Norte', 'New Jersey': 'Nueva Jersey',
+  'Pennsylvania': 'Pensilvania',
+  'Paying without insurance': 'Pago sin seguro',
+  'Anxiety': 'Ansiedad', 'Depression': 'Depresión', 'Trauma': 'Trauma', 'Pregnancy and postpartum': 'Embarazo y posparto',
+  'Infertility': 'Infertilidad', 'Grief and loss': 'Duelo y pérdida', 'Couples therapy': 'Terapia de pareja',
+  'Menopause': 'Menopausia', 'OCD': 'TOC', 'ADHD': 'TDAH', 'Burnout': 'Agotamiento',
+  'Woman': 'Mujer', 'Man': 'Hombre', 'Non-binary': 'Persona no binaria',
+  'Mornings': 'Mañanas', 'Afternoons': 'Tardes', 'Evenings': 'Noches', 'Weekends': 'Fines de semana',
+  'We did not click': 'No hubo conexión', 'I did not feel heard': 'No sentí que me escuchara',
+  'Their approach is not for me': 'Su enfoque no es para mí', 'Scheduling is difficult': 'Es difícil coordinar horarios',
+  'I felt unsafe or disrespected': 'Me sentí en peligro o sin respeto',
+
+  // Questions
+  'Find a clinician who fits you': 'Encuentre a su especialista ideal',
+  'Answer a few questions. We will recommend someone, tell you why, and show times you can book.':
+    'Responda unas preguntas. Le recomendaremos a alguien, le diremos por qué y verá horarios para reservar.',
+  'Where are you, and how will you pay?': '¿Dónde está y cómo va a pagar?',
+  'We only show clinicians licensed in your state.': 'Solo mostramos especialistas con licencia en su estado.',
+  'Anything else that matters to you?': '¿Algo más que le importe?',
+  'All optional. Skip anything you like.': 'Todo es opcional. Omita lo que quiera.',
+  'Demo with fictional clinicians. Reviewers can see answers, without names. Please do not enter real health information.':
+    'Demo con especialistas ficticios. Quienes la revisan pueden ver las respuestas, sin nombres. No escriba información médica real.',
+  'Step {step} of 3': 'Paso {step} de 3',
+  'What kind of care are you looking for?': '¿Qué tipo de atención busca?',
+  'Therapy': 'Terapia', 'Medication': 'Medicación',
+  'Talk with a therapist': 'Hablar con un terapeuta',
+  'Talk with someone who can prescribe medicine': 'Hablar con alguien que puede recetar',
+  'Not sure? You can change this later and keep your answers.': '¿No sabe cuál? Puede cambiarlo después sin perder sus respuestas.',
+  'You can talk about your symptoms at the visit.': 'Podrá hablar de sus síntomas en la consulta.',
+  'What would you like help with?': '¿Con qué le gustaría recibir ayuda?',
+  '(optional)': '(opcional)',
+  'State you are in': 'Estado donde está',
+  'Choose a state': 'Elija un estado',
+  'Insurance or self-pay': 'Seguro o pago propio',
+  'Choose your insurance': 'Elija su seguro',
+  'State not listed? This demo covers {count} states and districts, so we cannot match you there yet.':
+    '¿No aparece su estado? Esta demo cubre {count} estados y distritos, y todavía no podemos ayudarle ahí.',
+  'Without insurance: {price}.': 'Sin seguro: {price}.',
+  'Language for sessions': 'Idioma de las sesiones',
+  'Clinician gender': 'Género de su especialista',
+  'No preference': 'Sin preferencia',
+  'When do you prefer to meet?': '¿Cuándo prefiere sus citas?',
+  'How soon would you like to start?': '¿Qué tan pronto quiere empezar?',
+  'As soon as possible': 'Lo antes posible', 'I’m flexible': 'Tengo flexibilidad',
+  'Finding matches…': 'Buscando…', 'Show my matches': 'Ver mis opciones', 'Continue': 'Continuar',
+  'Update matches': 'Actualizar opciones', 'Change your answers': 'Cambie sus respuestas',
+  'Back to matches without changes': 'Volver sin hacer cambios',
+  'Choose therapy or medication.': 'Elija terapia o medicación.',
+  'Choose the state you are in.': 'Elija el estado donde está.',
+  'Choose your insurance, or paying without insurance.': 'Elija su seguro, o pago sin seguro.',
+
+  // Results
+  'Based on:': 'Según:', 'Change answers': 'Cambiar respuestas',
+  'Finding your matches': 'Buscando sus opciones', 'Finding matches': 'Buscando opciones', 'Updating matches': 'Actualizando opciones',
+  '{count} match shown': '{count} opción', '{count} matches shown': '{count} opciones',
+  'We recommend {name}': 'Le recomendamos a {name}',
+  'No available clinician lists {needs}': 'No hay especialistas disponibles en {needs}',
+  'No available clinician matches all your preferences': 'Nadie disponible cumple todas sus preferencias',
+  'Nobody is available for these choices': 'No hay nadie disponible con estas opciones',
+  'The results below are out of date.': 'Los resultados de abajo están desactualizados.',
+  'We will not show you {name} again during this visit.': 'No volveremos a mostrarle a {name} durante esta visita.',
+  'show {name} again': 'mostrar de nuevo a {name}',
+  '$150 per session': '$150 por sesión',
+  '$240 for the first visit and $150 for follow-ups': '$240 la primera consulta y $150 las siguientes',
+  'Price: {price}.': 'Precio: {price}.',
+  'You would pay {price}.': 'Usted pagaría {price}.',
+  'Outside your network, you would pay {price}.': 'Fuera de su red, usted pagaría {price}.',
+  'Outside your network. You would pay {price}.': 'Fuera de su red. Usted pagaría {price}.',
+  '{insurer} is in network. To know your cost, call the number on your insurance card.':
+    'Acepta {insurer}. Para saber cuánto pagará, llame al número de su tarjeta del seguro.',
+  'Nothing is charged in this demo.': 'En esta demo no se cobra nada.',
+  'Also in your network': 'También en su red', 'Other options': 'Otras opciones', 'Outside your network': 'Fuera de su red',
+  'Other clinicians': 'Otros especialistas',
+  'They do not list the help you asked for.': 'No indican experiencia en lo que usted busca.',
+  'You chose to include {who}.': 'Usted eligió incluir {who}.', 'Include {who}': 'Incluir {who}',
+  '{count} available': '{count} disponibles',
+  'clinicians of any gender': 'especialistas de cualquier género',
+  'clinicians of any gender, with or without {language}': 'especialistas de cualquier género, hablen o no {language}',
+  'clinicians who do not offer {language}': 'especialistas que no atienden en {language}',
+  'You can still read about each clinician. Booking returns when times can be confirmed.':
+    'Puede leer sobre cada especialista. Podrá reservar cuando confirmemos los horarios.',
+  'Check times again': 'Volver a consultar horarios',
+  'A care navigator can look further for you, or you can book the closest fit below.':
+    'Una persona de nuestro equipo puede seguir buscando, o puede reservar con la opción más cercana.',
+  '{name} is the closest fit': '{name} es la opción más cercana',
+  'Ask a care navigator': 'Pedir ayuda a una persona',
+  'Your preferences are unchanged. This is a prototype, so no real request is sent. In the live service, a care navigator would follow up with you.':
+    'Sus preferencias no cambian. Esto es un prototipo y no se envía ninguna solicitud. En el servicio real, una persona del equipo le daría seguimiento.',
+  'There are openings in {state}, but none with a clinician of the gender you chose.':
+    'Hay citas en {state}, pero no con especialistas del género que eligió.',
+  'This is about who is open in {state} right now.': 'Depende de quién tiene citas en {state} en este momento.',
+  'Your preferences stay as they are unless you choose otherwise.': 'Sus preferencias no cambian a menos que usted lo decida.',
+  'Keep my preferences and ask a care navigator': 'Mantener mis preferencias y pedir ayuda a una persona',
+  'No clinician in {state} can take new patients for this kind of care with these choices. You can also check two things:':
+    'En {state} nadie puede recibir pacientes para esta atención con estas opciones. También puede revisar dos cosas:',
+  'Choose the state you will be in during sessions, because clinicians must be licensed there.':
+    'Elija el estado donde estará durante las sesiones, porque se necesita licencia en ese lugar.',
+  'Try medication support if that could also help.': 'Pruebe con medicación si también podría ayudarle.',
+  'Try therapy if that could also help.': 'Pruebe con terapia si también podría ayudarle.',
+  '{name} has no {times} times this week.': '{name} no tiene citas {times} esta semana.',
+  '{name} does. See below.': '{name} sí tiene. Véalo abajo.',
+  '{name} does, outside your network. See below.': '{name} sí tiene, fuera de su red. Véalo abajo.',
+  'Neither does anyone else shown here.': 'Tampoco las demás opciones que mostramos.',
+  'morning': 'por la mañana', 'afternoon': 'por la tarde', 'evening': 'por la noche', 'weekend': 'en fin de semana',
+
+  // A clinician
+  '{score} out of 100 match with your answers': 'Coincide {score} de 100 con sus respuestas',
+  'of 100 match with your answers': 'de 100 según sus respuestas',
+  'of 100': 'de 100',
+  'Clinical social worker': 'Trabajo social clínico', 'Professional counselor': 'Consejería profesional',
+  'Marriage and family therapist': 'Terapia de pareja y familia', 'Psychologist': 'Psicología',
+  'Psychiatric nurse practitioner': 'Enfermería psiquiátrica', 'Psychiatrist': 'Psiquiatría',
+  'Offers therapy': 'Ofrece terapia',
+  'More about {name}': 'Más sobre {name}', 'Hide details about {name}': 'Ocultar detalles de {name}',
+  'Hide': 'Ocultar', 'See profile': 'Ver perfil', 'See times': 'Ver horarios',
+  'Availability not confirmed': 'Disponibilidad sin confirmar', 'Available within the hour': 'Disponible en menos de una hora',
+  'Available today': 'Disponible hoy', 'Available within 3\u00a0days': 'Disponible en 3\u00a0días',
+  'Not available within 3\u00a0days': 'Sin citas en los próximos 3\u00a0días',
+  'In network': 'En su red', 'Not in network': 'Fuera de su red',
+  'What matches your answers': 'Lo que coincide con sus respuestas',
+  'The score combines your answers with insurance, how soon they can see you, and other factors. It does not predict how care will go.':
+    'El puntaje combina sus respuestas con el seguro, qué tan pronto pueden atenderle y otros factores. No predice cómo resultará la atención.',
+  'Speaks {languages}': 'Habla {languages}',
+
+  // Booking
+  'Pick a time': 'Elija un horario', 'with {name}': 'con {name}', 'More times': 'Más horarios',
+  '{when} with {name}': '{when} con {name}', '{count} minutes.': '{count} minutos.',
+  'Booking…': 'Reservando…', 'Confirm booking': 'Confirmar reserva', 'Refresh matches': 'Actualizar opciones',
+  'No openings right now. Pick another clinician.': 'No hay citas por ahora. Elija a otra persona.',
+  'That time was just taken. Choose another one.': 'Ese horario se acaba de ocupar. Elija otro.',
+  'That time was just taken, and we could not load new ones.': 'Ese horario se acaba de ocupar y no pudimos cargar otros.',
+  'These results are out of date. Refresh your matches to book.': 'Estos resultados están desactualizados. Actualícelos para reservar.',
+  'Your demo booking is complete': 'Su reserva de prueba está lista',
+  'Your demo booking': 'Su reserva de prueba', 'Your demo bookings': 'Sus reservas de prueba',
+  'No real appointment was made.': 'No se hizo ninguna cita real.', 'Confirmation': 'Confirmación',
+  'Cancel and choose another time': 'Cancelar y elegir otro horario',
+  'Tell us how a session went, or change clinician': 'Contar cómo fue una sesión o cambiar de especialista',
+  'In the live service you would now add your contact details and get a link to join.':
+    'En el servicio real, ahora agregaría sus datos de contacto y recibiría un enlace para conectarse.',
+  'Look for another clinician': 'Buscar a otra persona',
+
+  // Check-in
+  'After-session check-in': 'Después de su sesión',
+  'Shown after each session: tell us how it went and get a next step. This is a preview.':
+    'Se muestra después de cada sesión: cuéntenos cómo fue y le diremos el siguiente paso. Esta es una vista previa.',
+  'Loading clinicians': 'Cargando especialistas', 'Clinician you saw': 'Especialista que le atendió',
+  'Choose a clinician': 'Elija a alguien', 'Choose the clinician you saw.': 'Elija a quien le atendió.',
+  'Did something feel wrong? You can tell us now, without rating anything.': '¿Algo no se sintió bien? Puede decirlo ahora, sin calificar nada.',
+  'How many sessions have you completed with them?': '¿Cuántas sesiones ha tenido con esta persona?',
+  '3 or more': '3 o más', 'Choose how many sessions you have had.': 'Elija cuántas sesiones ha tenido.',
+  'Tell us about your three most recent sessions, oldest first.': 'Cuéntenos de sus tres sesiones más recientes, empezando por la más antigua.',
+  'Session {n}': 'Sesión {n}', 'Rate session {n}.': 'Califique la sesión {n}.', 'How did it feel?': '¿Cómo se sintió?',
+  'Poor': 'Mal', 'Not great': 'Regular', 'Okay': 'Aceptable', 'Good': 'Bien', 'Great': 'Muy bien',
+  'Anything behind that rating?': '¿Quiere contarnos por qué?', 'No reason to add': 'Sin comentarios',
+  'Checking…': 'Revisando…', 'See my next step': 'Ver el siguiente paso', 'Your next step': 'Su siguiente paso',
+  'You can change clinicians now': 'Puede cambiar de especialista ahora',
+  'Have your first session, then check in': 'Tenga su primera sesión y luego cuéntenos',
+  'Try one more session': 'Pruebe una sesión más', 'Keep going with this clinician': 'Continúe con esta persona',
+  'You can switch clinicians': 'Puede cambiar de especialista', 'Talk with a care navigator': 'Hable con una persona del equipo',
+  'Find another clinician': 'Buscar a otra persona', 'Back to your matches': 'Volver a sus opciones',
+
+  // Server messages
+  'Tell us how your session went first. It helps us find what will work better for you.':
+    'Primero cuéntenos cómo fue su sesión. Eso nos ayuda a encontrar algo mejor para usted.',
+  'We are so sorry. You do not need another session or more feedback to change clinicians. This is a demo, so nobody has been contacted and no report was sent. In the live service, a person on the care navigation team would contact you if you wanted that. If you are in immediate danger, call 911. You can also call or text 988 at any time.':
+    'Lo sentimos mucho. No necesita otra sesión ni dar más explicaciones para cambiar de especialista. Esto es una demo: no se contactó a nadie ni se envió ningún reporte. En el servicio real, una persona del equipo se comunicaría con usted si así lo quisiera. Si está en peligro inmediato, llame al 911. También puede llamar al 988 y oprimir 2 para español a cualquier hora.',
+  'It sounds like your last session went well. We suggest staying with this clinician for now.':
+    'Parece que su última sesión fue bien. Le sugerimos continuar con esta persona por ahora.',
+  'Thank you for giving it a fair try. You can now choose a new clinician.': 'Gracias por darle una oportunidad. Ya puede elegir a otra persona.',
+  'Thank you for sticking with it. The next step is a conversation with the care navigation team. This is a demo, so nobody has been contacted.':
+    'Gracias por su paciencia. El siguiente paso es conversar con una persona del equipo. Esto es una demo: no se contactó a nadie.',
+  'First sessions can feel unsettled. We suggest one more session, and you are welcome to tell your clinician what would help.':
+    'Las primeras sesiones pueden sentirse extrañas. Le sugerimos una sesión más, y puede decirle a su especialista qué le ayudaría.',
+  'We cannot confirm appointment times right now.': 'No podemos confirmar los horarios en este momento.',
+  'That time is no longer available. Please choose another one.': 'Ese horario ya no está disponible. Elija otro.',
+  'This clinician just reached a full caseload. Please choose another clinician.': 'Esta persona acaba de completar su cupo. Elija a otra.',
+  'You already booked an appointment from these results.': 'Ya reservó una cita con estos resultados.',
+  'Please check the highlighted fields.': 'Revise los campos señalados.',
+  'We could not reach the server. Check your connection and try again.': 'No pudimos conectar con el servidor. Revise su conexión e intente de nuevo.',
+  'Something went wrong on our end. Please try again.': 'Algo falló de nuestro lado. Intente de nuevo.',
+  'Something went wrong. Please try again.': 'Algo salió mal. Intente de nuevo.',
+  'We could not find that booking.': 'No encontramos esa reserva.',
+  'None of these clinicians list the help you asked for. Our care navigation team can help you find someone who does.':
+    'Ninguna de estas personas indica experiencia en lo que busca. Nuestro equipo puede ayudarle a encontrar a alguien.',
+};
+
+/** Server notices that carry an insurer's name. */
+export const ES_PATTERNS: [RegExp, string][] = [
+  [/^None of these clinicians are in network with (.+)\. You can still see them.*$/,
+    'Ninguna de estas personas está en la red de $1. Puede atenderse con ellas pagando por su cuenta, o preguntar a nuestro equipo por sus opciones.'],
+  [/^No one in your (.+) network lists the help you asked for.*$/,
+    'Nadie en su red de $1 indica experiencia en lo que busca, por eso mostramos primero a quienes sí. Usted pagaría esas consultas por su cuenta.'],
+  [/^There is a sooner opening with a clinician outside your (.+) network\..*$/,
+    'Hay una cita más pronto con alguien fuera de su red de $1. Usted pagaría esa consulta por su cuenta.'],
+];

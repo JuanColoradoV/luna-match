@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Appointment, MatchRequest, MatchResponse } from '../../../shared/types.ts';
 import { api, ApiFailure } from '../api.ts';
 import { messageOf } from '../hooks.ts';
+import type { Lang } from '../i18n/index.ts';
 import { initialIntake, type IntakeState } from './intake.ts';
 
 export interface Matches {
@@ -24,6 +25,8 @@ interface PatientValue {
   addBooking: (booking: Booked) => void;
   removeBooking: (confirmationId: string) => void;
   excludeClinician: (id: string, name: string) => void;
+  /** Reading in Spanish suggests sessions in Spanish. Still visible and changeable in step 3. */
+  onLanguage: (lang: Lang) => void;
 }
 
 const PatientContext = createContext<PatientValue | null>(null);
@@ -77,6 +80,23 @@ export function PatientProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const suggested = useRef(false);
+  const searched = matches !== null || loading;
+  const onLanguage = useCallback(
+    (lang: Lang) => {
+      if (searched) return; // Never change an answer that already produced results.
+      setIntake((current) => {
+        if (lang === 'es' && current.language === 'english') {
+          suggested.current = true;
+          return { ...current, language: 'spanish' };
+        }
+        if (lang === 'en' && suggested.current && current.language === 'spanish') return { ...current, language: 'english' };
+        return current;
+      });
+    },
+    [searched],
+  );
+
   const value = useMemo(
     () => ({
       intake,
@@ -90,8 +110,9 @@ export function PatientProvider({ children }: { children: ReactNode }) {
       addBooking,
       removeBooking,
       excludeClinician,
+      onLanguage,
     }),
-    [intake, matches, loading, error, fieldErrors, runMatch, bookings, addBooking, removeBooking, excludeClinician],
+    [intake, matches, loading, error, fieldErrors, runMatch, bookings, addBooking, removeBooking, excludeClinician, onLanguage],
   );
 
   return <PatientContext.Provider value={value}>{children}</PatientContext.Provider>;

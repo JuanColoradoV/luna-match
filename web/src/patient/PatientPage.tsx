@@ -1,10 +1,10 @@
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { GENDERS, INSURERS, LANGUAGES, SELF_PAY, STATES, labelOf, TIME_SLOTS } from '../../../shared/options.ts';
+import { GENDERS, INSURERS, LANGUAGES, SELF_PAY, STATES, TIME_SLOTS } from '../../../shared/options.ts';
 import type { MatchRequest, RelaxedPreference } from '../../../shared/types.ts';
 import { ErrorState, Skeleton, SlowServerNote } from '../components/Feedback.tsx';
-import { plural } from '../format.ts';
+import { labelOf, t } from '../i18n/index.ts';
 import { useSlow } from '../hooks.ts';
 import { Appointments } from './Appointments.tsx';
 import { IntakeForm } from './IntakeForm.tsx';
@@ -23,7 +23,7 @@ const STEPS: Record<IntakeStep, { title: string; lede?: string }> = {
 
 const summarize = (request: MatchRequest, relaxed: RelaxedPreference[] = []): string =>
   [
-    request.appointment_type === 'therapy' ? 'Therapy' : 'Medication',
+    t(request.appointment_type === 'therapy' ? 'Therapy' : 'Medication'),
     labelOf(STATES, request.state),
     labelOf([...INSURERS, SELF_PAY], request.insurance_provider),
     request.language !== 'english' && !relaxed.includes('language') && labelOf(LANGUAGES, request.language),
@@ -120,11 +120,11 @@ export function PatientPage() {
   const announcement = !submitted
     ? ''
     : loading
-      ? 'Updating matches'
+      ? t('Updating matches')
       : error
         ? ''
         : matches
-          ? `${plural(count, 'match', 'matches')} shown`
+          ? t(count === 1 ? '{count} match shown' : '{count} matches shown', { count })
           : '';
 
   const allowAgain = (id: string) => {
@@ -137,9 +137,10 @@ export function PatientPage() {
 
   const excludedNotes = intake.excluded.map((clinician) => (
     <div className="excluded-note" key={clinician.id}>
-      <p>We will not show you {clinician.name} again during this visit.</p>
+      <p>{t('We will not show you {name} again during this visit.', { name: clinician.name })}</p>
       <button type="button" className="button button-secondary" onClick={() => allowAgain(clinician.id)}>
-        Undo<span className="sr-only">, show {clinician.name} again</span>
+        {t('Undo')}
+        <span className="sr-only">, {t('show {name} again', { name: clinician.name })}</span>
       </button>
     </div>
   ));
@@ -150,11 +151,11 @@ export function PatientPage() {
         <div className="step-bar">
           <button type="button" className="button button-quiet" onClick={closeEdit}>
             <ArrowLeft size={18} aria-hidden="true" />
-            Back to matches without changes
+            {t('Back to matches without changes')}
           </button>
         </div>
         <h1 ref={headingRef} tabIndex={-1}>
-          Change your answers
+          {t('Change your answers')}
         </h1>
         <IntakeForm
           value={draft}
@@ -175,24 +176,22 @@ export function PatientPage() {
           {step > 1 && (
             <button type="button" className="button button-quiet" onClick={() => goTo(step - 1)}>
               <ArrowLeft size={18} aria-hidden="true" />
-              Back
+              {t('Back')}
             </button>
           )}
-          <p>Step {step} of 3</p>
+          <p>{t('Step {step} of 3', { step })}</p>
         </div>
         <div className="step-head">
           <h1 ref={headingRef} tabIndex={-1}>
-            {title}
+            {t(title)}
           </h1>
-          {lede && <p className="lede">{lede}</p>}
+          {lede && <p className="lede">{t(lede)}</p>}
           {step === 1 && (
-            <>
-              <p className="meta">Demo with fictional clinicians. Reviewers can see answers, without names. Please do not enter real
-                health information.</p>
-              <p className="meta" lang="es">
-                ¿Prefiere sesiones en español? Puede elegirlo en el paso 3.
-              </p>
-            </>
+            <p className="meta">
+              {t(
+                'Demo with fictional clinicians. Reviewers can see answers, without names. Please do not enter real health information.',
+              )}
+            </p>
           )}
         </div>
         {excludedNotes}
@@ -218,26 +217,30 @@ export function PatientPage() {
         <div className="results-head">
           {!booked && (
             <p>
-              Based on: {request && summarize(request, matches?.response.relaxed)}{' '}
+              {t('Based on:')} {request && summarize(request, matches?.response.relaxed)}{' '}
               <button type="button" className="text-link" onClick={() => setDraft(intake)}>
-                Change answers
+                {t('Change answers')}
               </button>
             </p>
           )}
           <h1 id="results-title" ref={headingRef} tabIndex={-1}>
-            {booked ? 'Your demo booking is complete' : matches && !loading ? resultsTitle(matches) : 'Finding your matches'}
+            {booked
+              ? t('Your demo booking is complete')
+              : matches && !loading
+                ? resultsTitle(matches)
+                : t('Finding your matches')}
           </h1>
         </div>
         <SlowServerNote show={slow} />
         <Appointments titled={!booked} />
         {booked && (
           <button type="button" className="button button-quiet disclosure" onClick={() => setDraft(intake)}>
-            Look for another clinician
+            {t('Look for another clinician')}
           </button>
         )}
         {error && request && (
           <ErrorState
-            message={matches ? `${error} The results below are out of date.` : error}
+            message={matches ? `${t(error)} ${t('The results below are out of date.')}` : error}
             retryLabel="Retry"
             onRetry={() => run(request)}
           />

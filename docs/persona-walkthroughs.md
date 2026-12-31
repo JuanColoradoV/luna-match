@@ -20,15 +20,24 @@ Four simulated personas used the public demo on December 31, 2026. **They are no
 | Denise's state was not listed | Blocks | The page says the demo covers 11 states and districts |
 | Carla could not see if balancing helps | Blocks | The simulator shows each caseload and the average of the first three, before and after |
 | "LunaJoy lists therapy at..." was unclear | Hurts | Plain price, also shown before the results when paying without insurance |
-| Spanish appeared only in step 3 | Hurts | A line in Spanish on the first screen |
+| The site was only in English | Hurts | **Every patient page is now in Spanish too**, one tap from the header, including crisis lines and clinician introductions |
 | Nothing said who sees the answers | Hurts | The first screen says reviewers can see them, without names |
 | Outage effect unclear, switch hard to find | Hurts | Moved up, with one sentence on what patients can still do |
 | Score read as a grade for the clinician | Hurts | "82 of 100 match with your answers" |
+| Insurance cost had no next step | Hurts | "Call the number on your insurance card", and "Nothing is charged in this demo" |
+| "Prescriber" was unclear, and choosing care felt final | Hurts | "Someone who can prescribe medicine", and a note that it can be changed later |
+| Check-in was hard to find | Hurts | "Check in or change clinician" in the footer, and a link in the booking |
+| Balancing was shown for one request | Hurts | The simulator also tries the change on every sample request |
+| Carla had to translate the audit for a patient | Hurts | Each match opens with the reason in plain words |
 | Rule names looked like code | Polish | Plain words |
 
 ### Tasha, before and after
 
 <img src="images/personas/tasha-before.png" width="280" alt="Before: Olivia Hart recommended with no mention of evenings"> <img src="images/personas/tasha-after.png" width="280" alt="After: a note says Olivia has no evening times and Naomi Tallman does">
+
+### The same result in Spanish
+
+<img src="images/personas/spanish.png" width="280" alt="The recommendation page in Spanish">
 
 ### Marisol, before and after
 
@@ -49,11 +58,11 @@ Each fix was replayed in Chrome and in the Safari engine. The personas themselve
 
 ## Still open
 
-- **Spanish interface.** The line on the first screen is a signpost, not a solution. First item I would build.
+- **A clinical and native review of the Spanish.** It covers sensitive topics, so a bilingual clinician should read it before launch. The ops view stays in English.
 - **Payment and cancellation terms.** Denise would not book without them. LunaJoy has to define them.
-- **"Therapy or medication?"** She did not know which to choose. The guidance needs clinical review.
-- **The check-in is easy to miss.** Tasha probably would not have found it alone. In the live service it should arrive after each session.
-- **Balancing is shown for one request.** A real decision needs many.
+- **"Therapy or medication?"** The page now says the choice can change, but not which one fits. That guidance needs a clinician.
+- **Reminding people about the check-in.** In the live service it should arrive after each session, not wait in a footer.
+- **Balancing on real demand.** Sample requests show direction, not impact.
 
 ## Next: real people
 

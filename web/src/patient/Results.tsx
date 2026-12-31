@@ -1,9 +1,10 @@
 import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
-import { CLINICAL_NEEDS, INSURERS, LANGUAGES, STATES, TIME_SLOTS, labelOf } from '../../../shared/options.ts';
+import { CLINICAL_NEEDS, INSURERS, LANGUAGES, STATES, TIME_SLOTS } from '../../../shared/options.ts';
 import type { MatchedClinician, MatchRequest, RelaxedPreference } from '../../../shared/types.ts';
 import { Notice } from '../components/Feedback.tsx';
-import { inSentence, listOf } from '../format.ts';
+import { listOf } from '../format.ts';
+import { inSentence, labelOf, languageLabel, t } from '../i18n/index.ts';
 import { MatchRow } from './MatchRow.tsx';
 import type { Matches } from './PatientContext.tsx';
 import { TopMatch } from './TopMatch.tsx';
@@ -16,15 +17,16 @@ interface ResultsProps {
 
 export const selfPayPrice = (request: Pick<MatchRequest, 'appointment_type'>): string =>
   request.appointment_type === 'therapy'
-    ? '$150 per session'
-    : '$240 for the first visit and $150 for follow-ups';
+    ? t('$150 per session')
+    : t('$240 for the first visit and $150 for follow-ups');
 
-const languageName = (request: MatchRequest) => labelOf(LANGUAGES, request.language);
+const languageName = (request: MatchRequest) => languageLabel(LANGUAGES, request.language);
 
 /** Completes the sentence "Include ...". */
 const widened = (relax: RelaxedPreference[], request: MatchRequest): string => {
-  if (relax.length > 1) return `clinicians of any gender, with or without ${languageName(request)}`;
-  return relax[0] === 'gender' ? 'clinicians of any gender' : `clinicians who do not offer ${languageName(request)}`;
+  const language = languageName(request);
+  if (relax.length > 1) return t('clinicians of any gender, with or without {language}', { language });
+  return relax[0] === 'gender' ? t('clinicians of any gender') : t('clinicians who do not offer {language}', { language });
 };
 
 const needsOf = (request: MatchRequest): string =>
@@ -36,10 +38,12 @@ const needsOf = (request: MatchRequest): string =>
 /** The page title is the answer itself, so nobody has to look for it. */
 export function resultsTitle({ response, request }: Matches): string {
   const top = response.results[0];
-  if (top) return top.covers_needs ? `We recommend ${top.full_name}` : `No available clinician lists ${needsOf(request)}`;
+  if (top) return top.covers_needs
+      ? t('We recommend {name}', { name: top.full_name })
+      : t('No available clinician lists {needs}', { needs: needsOf(request) });
   return response.relaxation_options.length > 0
-    ? 'No available clinician matches all your preferences'
-    : 'Nobody is available for these choices';
+    ? t('No available clinician matches all your preferences')
+    : t('Nobody is available for these choices');
 }
 
 export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
@@ -59,25 +63,25 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
   const groups = [
     {
       id: 'in',
-      title: grouped ? 'Also in your network' : 'Other options',
+      title: t(grouped ? 'Also in your network' : 'Other options'),
       note: '',
       items: grouped ? fits.filter((match) => match.in_network) : fits,
     },
     {
       id: 'out',
-      title: 'Outside your network',
-      note: top?.in_network ? `You would pay ${selfPayPrice(request)}.` : '',
+      title: t('Outside your network'),
+      note: top?.in_network ? t('You would pay {price}.', { price: selfPayPrice(request) }) : '',
       items: grouped ? fits.filter((match) => !match.in_network) : [],
     },
     {
       id: 'uncovered',
-      title: 'Other clinicians',
+      title: t('Other clinicians'),
       note: noneCovering
         ? ''
         : [
-            'They do not list the help you asked for.',
+            t('They do not list the help you asked for.'),
             grouped && notCovering.some((match) => !match.in_network)
-              ? `Outside your network, you would pay ${selfPayPrice(request)}.`
+              ? t('Outside your network, you would pay {price}.', { price: selfPayPrice(request) })
               : '',
           ]
             .join(' ')
@@ -99,31 +103,37 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
 
   // A preferred time only changes the order, so say plainly when the recommendation misses it.
   const asked = request.preferred_time_slots;
-  const askedTimes = listOf(
-    asked.map((slot) => labelOf(TIME_SLOTS, slot).toLowerCase().replace(/s$/, '')),
-    'disjunction',
-  );
+  const askedTimes = listOf(asked.map((slot) => t(slot)), 'disjunction');
   const withTimes = others.find((match) => match.covers_needs && match.matched_times.length > 0);
   const timeCaution =
     top && !scheduleDown && asked.length > 0 && top.matched_times.length === 0
       ? [
-          `${top.full_name.split(' ')[0]} has no ${askedTimes} times this week.${
-            withTimes
-              ? ` ${withTimes.full_name} does${grouped && !withTimes.in_network ? ', outside your network' : ''}. See below.`
-              : ''
-          }`,
+          [
+            t('{name} has no {times} times this week.', { name: top.full_name.split(' ')[0] ?? '', times: askedTimes }),
+            !withTimes
+              ? others.length > 0 && t('Neither does anyone else shown here.')
+              : t(
+                  grouped && !withTimes.in_network ? '{name} does, outside your network. See below.' : '{name} does. See below.',
+                  { name: withTimes.full_name },
+                ),
+          ]
+            .filter(Boolean)
+            .join(' '),
         ]
       : [];
 
   const shared = {
     matchId: response.match_id,
+    request,
     timezone: response.timezone,
     scheduleStatus: response.schedule_status,
     onRefresh,
     cost: (match: MatchedClinician) =>
       grouped && match.in_network
-        ? `${labelOf(INSURERS, request.insurance_provider)} is in network. We have not checked your cost. Your plan can tell you.`
-        : `Price: ${selfPayPrice(request)}.`,
+        ? t('{insurer} is in network. To know your cost, call the number on your insurance card.', {
+            insurer: labelOf(INSURERS, request.insurance_provider),
+          })
+        : t('Price: {price}.', { price: selfPayPrice(request) }),
   };
 
   const rows = (items: MatchedClinician[]) =>
@@ -144,30 +154,30 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
   return (
     <>
       {results.length > 0 && !grouped && (
-        <p className="results-price">Price: {selfPayPrice(request)}.</p>
+        <p className="results-price">{t('Price: {price}.', { price: selfPayPrice(request) })}</p>
       )}
 
       {relaxed.length > 0 && (
         <p className="set-aside">
-          You chose to include {widened(relaxed, request)}.{' '}
+          {t('You chose to include {who}.', { who: widened(relaxed, request) })}{' '}
           <button type="button" className="text-link" onClick={() => onRelax([])}>
-            Undo
+            {t('Undo')}
           </button>
         </p>
       )}
 
       {notices.map((notice) => (
         <Notice key={notice}>
-          <p>{notice}</p>
+          <p>{t(notice)}</p>
         </Notice>
       ))}
 
       {scheduleDown && results.length > 0 && (
         <div className="schedule-down">
-          <p>You can still read about each clinician. Booking returns when times can be confirmed.</p>
+          <p>{t('You can still read about each clinician. Booking returns when times can be confirmed.')}</p>
           <button type="button" className="button button-secondary" onClick={onRefresh}>
             <RefreshCw size={18} aria-hidden="true" />
-            Check times again
+            {t('Check times again')}
           </button>
         </div>
       )}
@@ -181,9 +191,9 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
 
       {noneCovering && top && (
         <>
-          <p className="lede">A care navigator can look further for you, or you can book the closest fit below.</p>
+          <p className="lede">{t('A care navigator can look further for you, or you can book the closest fit below.')}</p>
           <AskNavigator key={response.match_id} primary />
-          <h2 className="closest-fit">{top.full_name} is the closest fit</h2>
+          <h2 className="closest-fit">{t('{name} is the closest fit', { name: top.full_name })}</h2>
         </>
       )}
 
@@ -193,7 +203,7 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
           match={top}
           cautions={[
             ...timeCaution,
-            ...(grouped && !top.in_network ? [`Outside your network. You would pay ${selfPayPrice(request)}.`] : []),
+            ...(grouped && !top.in_network ? [t('Outside your network. You would pay {price}.', { price: selfPayPrice(request) })] : []),
           ]}
           {...shared}
         />
@@ -226,9 +236,9 @@ function AskNavigator({ primary = false }: { primary?: boolean }) {
         aria-pressed={asked}
         onClick={() => setAsked(true)}
       >
-        Ask a care navigator
+        {t('Ask a care navigator')}
       </button>
-      <p role="status">{asked && NAVIGATOR_CONFIRMATION}</p>
+      <p role="status">{asked && t(NAVIGATOR_CONFIRMATION)}</p>
     </div>
   );
 }
@@ -238,15 +248,16 @@ function Consent({ matches, onRelax }: { matches: Matches; onRelax: ResultsProps
   const { response, request } = matches;
   const [kept, setKept] = useState(false);
   const options = response.relaxation_options;
+  const state = labelOf(STATES, request.state);
   const genderOnly = options.length === 1 && options[0]?.relax.join() === 'gender';
 
   return (
     <div className="care-navigation">
       <p>
         {genderOnly
-          ? `There are openings in ${labelOf(STATES, request.state)}, but none with a clinician of the gender you chose. `
-          : `This is about who is open in ${labelOf(STATES, request.state)} right now. `}
-        Your preferences stay as they are unless you choose otherwise.
+          ? t('There are openings in {state}, but none with a clinician of the gender you chose.', { state })
+          : t('This is about who is open in {state} right now.', { state })}{' '}
+        {t('Your preferences stay as they are unless you choose otherwise.')}
       </p>
       <div className="choices">
         {options.map((option) => (
@@ -256,15 +267,15 @@ function Consent({ matches, onRelax }: { matches: Matches; onRelax: ResultsProps
             className="button button-secondary relax-choice"
             onClick={() => onRelax(option.relax)}
           >
-            <span>Include {widened(option.relax, request)}</span>{' '}
-            <span className="relax-count">{option.count} available</span>
+            <span>{t('Include {who}', { who: widened(option.relax, request) })}</span>{' '}
+            <span className="relax-count">{t('{count} available', { count: option.count })}</span>
           </button>
         ))}
         <button type="button" className="button button-secondary" aria-pressed={kept} onClick={() => setKept(true)}>
-          Keep my preferences and ask a care navigator
+          {t('Keep my preferences and ask a care navigator')}
         </button>
       </div>
-      <p role="status">{kept && NAVIGATOR_CONFIRMATION}</p>
+      <p role="status">{kept && t(NAVIGATOR_CONFIRMATION)}</p>
     </div>
   );
 }
@@ -273,13 +284,19 @@ function CareNavigation({ request }: { request: MatchRequest }) {
   return (
     <div className="care-navigation">
       <p>
-        No clinician in {labelOf(STATES, request.state)} can take new patients for this kind of care with these choices.
-        You can also check two things:
+        {t(
+          'No clinician in {state} can take new patients for this kind of care with these choices. You can also check two things:',
+          { state: labelOf(STATES, request.state) },
+        )}
       </p>
       <ul>
-        <li>Choose the state you will be in during sessions, because clinicians must be licensed there.</li>
+        <li>{t('Choose the state you will be in during sessions, because clinicians must be licensed there.')}</li>
         <li>
-          Try {request.appointment_type === 'therapy' ? 'medication support' : 'therapy'} if that could also help.
+          {t(
+            request.appointment_type === 'therapy'
+              ? 'Try medication support if that could also help.'
+              : 'Try therapy if that could also help.',
+          )}
         </li>
       </ul>
       <AskNavigator primary />

@@ -3,6 +3,7 @@ import type {
   AppointmentRequest,
   Clinician,
   ClinicianLoadRow,
+  ExplainResponse,
   MatchAudit,
   MatchAuditSummary,
   MatchRequest,
@@ -89,6 +90,8 @@ export const api = {
   opsConfig: (signal?: AbortSignal) => get<OpsConfig>('/ops/config', signal),
   opsMatches: (signal?: AbortSignal) => get<unknown>('/ops/matches', signal).then(toSummaries),
   opsMatch: (matchId: string, signal?: AbortSignal) => get<MatchAudit>(`/ops/matches/${id(matchId)}`, signal),
+  explain: (matchId: string, signal?: AbortSignal) =>
+    get<ExplainResponse>(`/match/explain?match_id=${id(matchId)}`, signal),
   opsLoad: (signal?: AbortSignal) => get<{ clinicians: ClinicianLoadRow[] }>('/ops/load', signal),
   simulate: (payload: SimulateRequest, signal?: AbortSignal) =>
     post<SimulateResponse>('/ops/simulate', payload, signal),

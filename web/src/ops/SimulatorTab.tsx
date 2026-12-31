@@ -132,7 +132,10 @@ export function SimulatorTab() {
           {allZero ? (
             <p className="empty">Give at least one factor a weight above zero to rank candidates.</p>
           ) : request ? (
-            <Comparison request={request} weights={current} outage={outage} caseloads={fullness} />
+            <>
+              <Comparison request={request} weights={current} outage={outage} caseloads={fullness} />
+              {weights && <AcrossSamples weights={current} outage={outage} caseloads={fullness} />}
+            </>
           ) : (
             <Skeleton label="Loading the request" />
           )}
@@ -312,5 +315,45 @@ function Change({ before, after }: { before: ScoredCandidate | undefined; after:
       <Icon size={14} aria-hidden="true" />
       {label}
     </span>
+  );
+}
+
+/** One request can mislead, so the same change is tried on every sample. */
+function AcrossSamples({ weights, outage, caseloads }: Omit<ComparisonProps, 'request'>) {
+  const [runs, setRuns] = useState<SimulateResponse[] | null>(null);
+  const payload = JSON.stringify({ weights, schedule_outage: outage });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const change = JSON.parse(payload) as { weights: Weights; schedule_outage: boolean };
+      Promise.all(EXAMPLES.map(({ request }) => api.simulate({ request, ...change }, controller.signal))).then(
+        (all) => !controller.signal.aborted && setRuns(all),
+        () => !controller.signal.aborted && setRuns(null),
+      );
+    }, 400);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [payload]);
+
+  if (!runs) return null;
+  const firsts = runs.map((run) => ({ before: run.baseline[0], after: run.simulated[0] }));
+  const changed = firsts.filter(({ before, after }) => before?.clinician_id !== after?.clinician_id).length;
+  const average = (ids: (string | undefined)[]) => {
+    const shares = ids.flatMap((id) => (id && caseloads.has(id) ? [caseloads.get(id) ?? 0] : []));
+    return shares.length ? `${Math.round((shares.reduce((sum, share) => sum + share, 0) / shares.length) * 100)}%` : 'unknown';
+  };
+
+  return (
+    <div className="across">
+      <h3>Across the {runs.length} sample requests</h3>
+      <p>
+        The first recommendation changes in {changed}. Average caseload of the first recommendation:{' '}
+        {average(firsts.map((f) => f.before?.clinician_id))} before, {average(firsts.map((f) => f.after?.clinician_id))}{' '}
+        after. A real decision needs many real requests.
+      </p>
+    </div>
   );
 }

@@ -1,7 +1,9 @@
 import { ChevronDown, CircleAlert } from 'lucide-react';
 import { useId, useState } from 'react';
-import type { MatchedClinician, ScheduleStatus } from '../../../shared/types.ts';
+import type { MatchedClinician, MatchRequest, ScheduleStatus } from '../../../shared/types.ts';
 import { MoonScore } from '../components/MoonScore.tsx';
+import { reasonOf } from '../i18n/clinician.ts';
+import { t } from '../i18n/index.ts';
 import { Booking } from './Booking.tsx';
 import { Details } from './Details.tsx';
 import { Identity } from './Identity.tsx';
@@ -9,6 +11,7 @@ import { Identity } from './Identity.tsx';
 export interface MatchProps {
   match: MatchedClinician;
   matchId: string;
+  request: MatchRequest;
   timezone: string;
   scheduleStatus: ScheduleStatus;
   onRefresh: () => void;
@@ -21,7 +24,7 @@ interface TopMatchProps extends MatchProps {
   cautions: string[];
 }
 
-export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, cost, cautions }: TopMatchProps) {
+export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, cost, request, cautions }: TopMatchProps) {
   const [why, setWhy] = useState(false);
   const uid = useId();
   const firstName = match.full_name.split(' ')[0];
@@ -32,7 +35,7 @@ export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, 
         <Identity match={match} />
         <MoonScore score={match.score} />
       </div>
-      <p className="top-match-reason">{match.explanation}</p>
+      <p className="top-match-reason">{reasonOf(match, request, timezone, scheduleStatus)}</p>
       {cautions.map((caution) => (
         <p className="top-match-caution" key={caution}>
           <CircleAlert size={18} aria-hidden="true" />
@@ -47,6 +50,7 @@ export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, 
         scheduleStatus={scheduleStatus}
         onRefresh={onRefresh}
         cost={cost}
+        request={request}
       />
 
       <button
@@ -56,7 +60,7 @@ export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, 
         aria-controls={`${uid}-why`}
         onClick={() => setWhy(!why)}
       >
-        {why ? `Hide details about ${firstName}` : `More about ${firstName}`}
+        {t(why ? 'Hide details about {name}' : 'More about {name}', { name: firstName ?? '' })}
         <ChevronDown size={18} aria-hidden="true" />
       </button>
       <div id={`${uid}-why`} className="why" hidden={!why}>

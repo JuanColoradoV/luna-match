@@ -517,3 +517,20 @@ code {
   gap: var(--space-3);
   white-space: nowrap;
 }
+
+.across {
+  margin-top: var(--space-6);
+}
+
+.plain-reason {
+  max-width: 70ch;
+}
+
+/* A stronger edge than hover, so a preset under the pointer never looks chosen. */
+.presets .button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--brand-700);
+}
+
+.presets .button[aria-pressed='false']:hover {
+  background: var(--surface-raised);
+}

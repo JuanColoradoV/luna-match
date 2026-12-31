@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.ts';
+
 interface MoonPhaseProps {
   /** Illuminated fraction, 0 to 1. */
   fraction: number;
@@ -27,11 +29,12 @@ export function MoonPhase({ fraction, size }: MoonPhaseProps) {
 
 export function MoonScore({ score, short = false }: { score: number; short?: boolean }) {
   return (
-    <span className="moon-score" role="img" aria-label={`${score} out of 100 match with your answers`}>
+    <span className="moon-score" role="img" aria-label={t('{score} out of 100 match with your answers', { score })}>
       <MoonPhase fraction={score / 100} size={short ? 24 : 28} />
       <span aria-hidden="true">
         <strong>{score}</strong>
-        {!short && ' of 100 match with your answers'}
+        {' '}
+        {t(short ? 'of 100' : 'of 100 match with your answers')}
       </span>
     </span>
   );

@@ -18,6 +18,8 @@ The free host sleeps after 15 minutes without traffic. A scheduled GitHub Action
 
 Scores and appointment times are computed against the current clock, so numbers change during the day. The behaviour below does not.
 
+Every patient page is also in Spanish: choose **Español** in the header.
+
 **1. Urgent therapy in Spanish (about 1 minute).** Three short steps ask for:
 
 | Question | Answer |

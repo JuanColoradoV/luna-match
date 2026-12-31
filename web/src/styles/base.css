@@ -294,3 +294,43 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+.language-switch {
+  min-height: 2.75rem;
+  margin-left: auto;
+  font-size: var(--text-sm);
+}
+
+.language-switch + .crisis-link {
+  margin-left: 0;
+}
+
+@media (max-width: 639px) {
+  .site-header-inner {
+    column-gap: var(--space-3);
+  }
+
+  .site-header-inner .wordmark {
+    gap: var(--space-2);
+  }
+}
+
+.care-hint {
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 379px) {
+  .site-header-inner {
+    column-gap: var(--space-2);
+  }
+
+  .site-header-inner .moon-mark,
+  .site-header-inner .wordmark svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .site-header-inner .wordmark {
+    font-size: var(--text-md);
+  }
+}

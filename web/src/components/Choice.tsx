@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { t } from '../i18n/index.ts';
 
 interface ChoiceProps {
   type: 'radio' | 'checkbox';
@@ -23,8 +24,8 @@ export function Choice({ label, hint, describedBy, invalid, ...input }: ChoicePr
           {input.type === 'checkbox' && <Check size={14} strokeWidth={3} />}
         </span>
         <span className="choice-text">
-          <span>{label}</span>
-          {hint && <span className="choice-hint">{hint}</span>}
+          <span>{t(label)}</span>
+          {hint && <span className="choice-hint">{t(hint)}</span>}
         </span>
       </span>
     </label>

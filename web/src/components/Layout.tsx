@@ -1,3 +1,5 @@
+import { usePatient } from '../patient/PatientContext.tsx';
+import { chooseLang, chosenLang, t } from '../i18n/index.ts';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { CrisisLines, CrisisLink } from './CrisisLine.tsx';
@@ -9,7 +11,7 @@ export function Layout({ children }: { children: ReactNode }) {
   return (
     <div className={isOps ? 'app app-ops' : 'app'}>
       <a className="skip-link" href="#main">
-        Skip to main content
+        {t('Skip to main content')}
       </a>
       <header className="site-header">
         <div className="site-header-inner">
@@ -17,6 +19,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <LogoMark size={32} />
             <span>LunaMatch</span>
           </Link>
+          {!isOps && <LanguageSwitch />}
           {!isOps && <CrisisLink />}
           {isOps && (
             <>
@@ -33,12 +36,31 @@ export function Layout({ children }: { children: ReactNode }) {
       </main>
       <footer className="site-footer">
         {!isOps && <CrisisLines />}
-        <nav className="demo-note" aria-label="Prototype">
-          <span>Prototype for the LunaJoy product challenge</span>
-          <Link to="/switch">After-session check-in</Link>
-          {!isOps && <Link to="/ops">Ops view</Link>}
+        <nav className="demo-note" aria-label={t('Prototype')}>
+          <span>{t('Prototype for the LunaJoy product challenge')}</span>
+          <Link to="/switch">{t('Check in or change clinician')}</Link>
+          {!isOps && <Link to="/ops">{t('Ops view')}</Link>}
         </nav>
       </footer>
     </div>
+  );
+}
+
+/** Named in the language it switches to, so the person who needs it can read it. */
+function LanguageSwitch() {
+  const { onLanguage } = usePatient();
+  const next = chosenLang() === 'es' ? 'en' : 'es';
+  return (
+    <button
+      type="button"
+      className="text-link language-switch"
+      lang={next}
+      onClick={() => {
+        chooseLang(next);
+        onLanguage(next);
+      }}
+    >
+      {next === 'es' ? 'Español' : 'English'}
+    </button>
   );
 }

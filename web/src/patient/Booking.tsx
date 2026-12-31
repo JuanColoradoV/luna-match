@@ -5,6 +5,7 @@ import { api, ApiFailure } from '../api.ts';
 import { SlowServerNote } from '../components/Feedback.tsx';
 import { clockIn, dateTimeIn, dayHeading, zoneIn } from '../format.ts';
 import { messageOf, useSlow } from '../hooks.ts';
+import { t } from '../i18n/index.ts';
 import { usePatient } from './PatientContext.tsx';
 import type { MatchProps } from './TopMatch.tsx';
 
@@ -52,7 +53,7 @@ export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh, c
     return (
       <div className="booking-problem" role="alert">
         <CircleAlert size={18} aria-hidden="true" />
-        <p>{closed}</p>
+        <p>{t(closed)}</p>
       </div>
     );
   }
@@ -91,12 +92,12 @@ export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh, c
   return (
     <div className="booking">
       {openings.length === 0 ? (
-        <p className="no-openings">No openings right now. Pick another clinician.</p>
+        <p className="no-openings">{t('No openings right now. Pick another clinician.')}</p>
       ) : (
         <fieldset disabled={sending}>
           <legend>
-            <span className="slots-title">Pick a time</span> <span className="slots-zone">{zone}</span>
-            <span className="sr-only"> with {match.full_name}</span>
+            <span className="slots-title">{t('Pick a time')}</span> <span className="slots-zone">{zone}</span>
+            <span className="sr-only"> {t('with {name}', { name: match.full_name })}</span>
           </legend>
           <div className="days">
             {[...days].map(([day, slots]) => (
@@ -129,7 +130,7 @@ export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh, c
           </div>
           {!showAll && openings.length > FEW && (
             <button type="button" className="button button-quiet more-times" onClick={() => setShowAll(true)}>
-              More times
+              {t('More times')}
             </button>
           )}
         </fieldset>
@@ -138,10 +139,10 @@ export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh, c
       {problem && (
         <div className="booking-problem" role="alert">
           <CircleAlert size={18} aria-hidden="true" />
-          <p>{problem.message}</p>
+          <p>{t(problem.message)}</p>
           {problem.expired && (
             <button type="button" className="button button-secondary" onClick={onRefresh}>
-              Refresh matches
+              {t('Refresh matches')}
             </button>
           )}
         </div>
@@ -150,11 +151,14 @@ export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh, c
       {chosen && (
         <div className="confirm-bar" ref={confirmBar}>
           <p>
-            {dateTimeIn(chosen, timezone)} with {match.full_name}
-            <span className="confirm-cost">{openings.find((slot) => slot.start === chosen)?.duration_minutes} minutes. {cost(match)}</span>
+            {t('{when} with {name}', { when: dateTimeIn(chosen, timezone), name: match.full_name })}
+            <span className="confirm-cost">
+              {t('{count} minutes.', { count: openings.find((slot) => slot.start === chosen)?.duration_minutes ?? '' })}{' '}
+              {cost(match)} {t('Nothing is charged in this demo.')}
+            </span>
           </p>
           <button type="button" className="button button-primary" onClick={confirm} disabled={sending}>
-            {sending ? 'Booking…' : 'Confirm booking'}
+            {t(sending ? 'Booking…' : 'Confirm booking')}
           </button>
         </div>
       )}

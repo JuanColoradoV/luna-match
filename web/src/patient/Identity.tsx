@@ -1,5 +1,6 @@
-import { GENDERS, labelOf } from '../../../shared/options.ts';
+import { GENDERS } from '../../../shared/options.ts';
 import type { MatchedClinician } from '../../../shared/types.ts';
+import { labelOf, t } from '../i18n/index.ts';
 import { usePatient } from './PatientContext.tsx';
 
 const CREDENTIALS: Record<string, string> = {
@@ -18,8 +19,8 @@ export function Identity({ match }: { match: MatchedClinician }) {
   const alsoTherapy = match.credentials === 'PMHNP-BC' && matches?.request.appointment_type === 'therapy';
   return (
     <p className="identity">
-      {labelOf(GENDERS, match.gender)} · {CREDENTIALS[match.credentials] ?? match.credentials}
-      {alsoTherapy && ' · Offers therapy'}
+      {labelOf(GENDERS, match.gender)} · {t(CREDENTIALS[match.credentials] ?? match.credentials)}
+      {alsoTherapy && ` · ${t('Offers therapy')}`}
     </p>
   );
 }

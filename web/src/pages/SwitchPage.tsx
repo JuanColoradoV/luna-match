@@ -7,6 +7,7 @@ import { api } from '../api.ts';
 import { Choice } from '../components/Choice.tsx';
 import { ErrorState, FieldError, Skeleton, SlowServerNote } from '../components/Feedback.tsx';
 import { messageOf, useLoad, useSlow } from '../hooks.ts';
+import { t } from '../i18n/index.ts';
 import { usePatient } from '../patient/PatientContext.tsx';
 
 type Rating = SessionFeedback['rating'];
@@ -118,7 +119,7 @@ export function SwitchPage() {
     if (!known) found.clinician = 'Choose the clinician you saw.';
     if (sessions === null) found.sessions = 'Choose how many sessions you have had.';
     drafts.slice(0, sessions ?? 0).forEach((draft, i) => {
-      if (!draft.rating) found[`rating-${i}`] = `Rate session ${i + 1}.`;
+      if (!draft.rating) found[`rating-${i}`] = t('Rate session {n}.', { n: i + 1 });
     });
     setErrors(found);
     const first = Object.keys(found)[0];
@@ -135,8 +136,8 @@ export function SwitchPage() {
 
   return (
     <div className="narrow">
-      <h1>After-session check-in</h1>
-      <p className="lede">Shown after each session: tell us how it went and get a next step. This is a preview.</p>
+      <h1>{t('After-session check-in')}</h1>
+      <p className="lede">{t('Shown after each session: tell us how it went and get a next step. This is a preview.')}</p>
       <SlowServerNote show={slow} />
 
       {list.error && <ErrorState message={list.error} onRetry={list.reload} />}
@@ -146,7 +147,7 @@ export function SwitchPage() {
         <form ref={formRef} onSubmit={submit} noValidate>
           <fieldset className="intake" disabled={sending}>
           <div className="field">
-            <label htmlFor="clinician">Clinician you saw</label>
+            <label htmlFor="clinician">{t('Clinician you saw')}</label>
             <select
               id="clinician"
               name="clinician"
@@ -159,7 +160,7 @@ export function SwitchPage() {
               aria-describedby={errors.clinician ? 'clinician-error' : undefined}
             >
               <option value="" disabled>
-                Choose a clinician
+                {t('Choose a clinician')}
               </option>
               {clinicians.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -171,14 +172,14 @@ export function SwitchPage() {
           </div>
 
           <div className="unsafe">
-            <p>Did something feel wrong? You can tell us now, without rating anything.</p>
+            <p>{t('Did something feel wrong? You can tell us now, without rating anything.')}</p>
             <button type="button" className="button button-secondary" onClick={reportUnsafe}>
-              I felt unsafe or disrespected
+              {t('I felt unsafe or disrespected')}
             </button>
           </div>
 
           <fieldset className="field">
-            <legend>How many sessions have you completed with them?</legend>
+            <legend>{t('How many sessions have you completed with them?')}</legend>
             <div className="segmented">
               {[0, 1, 2, 3].map((n) => (
                 <Choice
@@ -198,14 +199,14 @@ export function SwitchPage() {
               ))}
             </div>
             <FieldError id="sessions-error" message={errors.sessions} />
-            {sessions === 3 && <p className="meta">Tell us about your three most recent sessions, oldest first.</p>}
+            {sessions === 3 && <p className="meta">{t('Tell us about your three most recent sessions, oldest first.')}</p>}
           </fieldset>
 
           {drafts.slice(0, sessions ?? 0).map((draft, i) => (
             <div className="session" key={i}>
-              <h2>Session {i + 1}</h2>
+              <h2>{t('Session {n}', { n: i + 1 })}</h2>
               <fieldset className="field">
-                <legend>How did it feel?</legend>
+                <legend>{t('How did it feel?')}</legend>
                 <div className="ratings">
                   {RATINGS.map((rating) => (
                     <Choice
@@ -226,7 +227,7 @@ export function SwitchPage() {
               </fieldset>
               <div className="field">
                 <label htmlFor={`reason-${i}`}>
-                  Anything behind that rating? <span className="optional">(optional)</span>
+                  {t('Anything behind that rating?')} <span className="optional">{t('(optional)')}</span>
                 </label>
                 <select
                   id={`reason-${i}`}
@@ -235,10 +236,10 @@ export function SwitchPage() {
                     setDraft(i, { reason: SWITCH_REASONS.find((r) => r.value === event.target.value)?.value ?? '' })
                   }
                 >
-                  <option value="">No reason to add</option>
+                  <option value="">{t('No reason to add')}</option>
                   {SWITCH_REASONS.map((reason) => (
                     <option key={reason.value} value={reason.value}>
-                      {reason.label}
+                      {t(reason.label)}
                     </option>
                   ))}
                 </select>
@@ -251,7 +252,7 @@ export function SwitchPage() {
             className={`button button-wide ${result ? 'button-secondary' : 'button-primary'}`}
             disabled={sending}
           >
-            {sending ? 'Checking…' : 'See my next step'}
+            {t(sending ? 'Checking…' : 'See my next step')}
           </button>
           </fieldset>
         </form>
@@ -261,16 +262,18 @@ export function SwitchPage() {
 
       {result && (
         <div className="decision" ref={resultRef} tabIndex={-1} aria-labelledby="decision-title">
-          <p className="decision-label">Your next step</p>
-          <h2 id="decision-title">{unsafe ? 'You can change clinicians now' : NEXT_STEP[result.decision]}</h2>
-          <p>{withPhoneLinks(result.message)}</p>
+          <p className="decision-label">{t('Your next step')}</p>
+          <h2 id="decision-title">{t(unsafe ? 'You can change clinicians now' : NEXT_STEP[result.decision])}</h2>
+          <p>{withPhoneLinks(t(result.message))}</p>
           <p>
             <Link className="button decision-next" to="/">
-              {leftOut || result.decision === 'approved'
-                ? 'Find another clinician'
-                : matches
-                  ? 'Back to your matches'
-                  : 'Find a clinician who fits'}
+              {t(
+                leftOut || result.decision === 'approved'
+                  ? 'Find another clinician'
+                  : matches
+                    ? 'Back to your matches'
+                    : 'Find a clinician who fits',
+              )}
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </p>
