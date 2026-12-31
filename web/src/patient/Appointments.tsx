@@ -21,7 +21,8 @@ export function Appointments({ titled = true }: { titled?: boolean }) {
     <section className="booked" ref={ref} tabIndex={-1} aria-labelledby={titled ? 'booked-title' : undefined}>
       <CircleCheck aria-hidden="true" />
       <div>
-        {titled && <h2 id="booked-title">{bookings.length === 1 ? 'Your time is booked' : 'Your booked times'}</h2>}
+        {titled && <h2 id="booked-title">{bookings.length === 1 ? 'Your demo booking' : 'Your demo bookings'}</h2>}
+        <p>No real appointment was made.</p>
         <ul>
           {bookings.map((booking) => (
             <li key={booking.confirmation_id}>
@@ -38,7 +39,10 @@ export function Appointments({ titled = true }: { titled?: boolean }) {
             </li>
           ))}
         </ul>
-        <p className="meta">This is a demo, so no real appointment was made.</p>
+        <p className="meta">
+          In the live service you would now add your contact details and
+          get a link to join, with a way to reschedule.
+        </p>
       </div>
     </section>
   );

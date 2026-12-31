@@ -17,47 +17,16 @@
   flex: none;
   align-items: center;
   gap: var(--space-2);
-}
-
-.moon-score-text {
-  display: grid;
-  line-height: 1.1;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
-}
-
-.moon-score-number {
-  font-size: var(--text-lg);
-  font-weight: 600;
-}
-
-.moon-score-scale {
-  color: var(--text-muted);
-  font-size: 0.6875rem;
   white-space: nowrap;
-}
-
-.moon-score-72 {
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.moon-score-72 .moon-score-text {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-1);
-}
-
-.moon-score-72 .moon-score-number {
-  font-size: var(--text-xl);
 }
 
 /* Intake: one question per screen */
 .intake-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
-  max-width: 34rem;
-  margin-inline: auto;
+  gap: var(--space-4);
 }
 
 .step-bar {
@@ -69,6 +38,10 @@
   font-size: var(--text-sm);
 }
 
+.step-bar p {
+  margin-left: auto;
+}
+
 .step-bar .button {
   margin-left: calc(-1 * var(--space-4));
 }
@@ -76,15 +49,9 @@
 .step-head {
   display: grid;
   gap: var(--space-2);
-  margin-bottom: var(--space-2);
 }
 
 /* Results */
-.results-page {
-  max-width: 44rem;
-  margin-inline: auto;
-}
-
 .results,
 .results-body,
 .group {
@@ -99,7 +66,7 @@
 
 .results-head {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .results-head p,
@@ -108,29 +75,31 @@
   font-size: var(--text-sm);
 }
 
-.results-head .text-link {
-  margin-left: var(--space-2);
+.results-head p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-3);
 }
 
-.group-head h2,
-.others-title,
-.care-navigation h2 {
-  font-size: var(--text-lg);
-}
-
-.group + .group,
-.others-title {
+/* Alternatives sit well below the recommendation and speak more quietly. */
+.group {
   margin-top: var(--space-8);
+  gap: var(--space-2);
 }
 
 .group-head {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.group-head p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
   color: var(--text-muted);
   font-size: var(--text-sm);
+}
+
+.group-head h2 {
+  color: var(--text);
+  font-size: var(--text-md);
 }
 
 .schedule-down,
@@ -153,68 +122,68 @@
   padding-left: 1.25rem;
 }
 
-/* Recommendation: the only raised surface on the page */
+/* Recommendation. The name is the page title, so this starts with who they are. */
 .top-match {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
-  padding: var(--space-6) var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--surface-raised);
-  box-shadow: 0 1rem 3rem -1.5rem oklch(41% 0.085 285 / 0.3);
-}
-
-@media (min-width: 640px) {
-  .top-match {
-    padding: var(--space-8);
-  }
-}
-
-.top-match-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
   gap: var(--space-4);
 }
 
-.top-match-identity,
+.top-match-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-6);
+}
+
 .match-row-identity {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.top-match-rank {
-  margin-bottom: var(--space-1);
-  color: var(--brand-700);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.top-match-name {
-  font-size: var(--text-xl);
-  line-height: 1.25;
-}
-
 .identity,
 .match-row-when {
+  text-wrap: balance;
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
 
 .top-match-reason {
-  max-width: 58ch;
+  max-width: 38ch;
+  font-size: var(--text-lg);
+  line-height: 1.5;
 }
 
-.top-match-gap {
+@media (min-width: 640px) {
+  .top-match-reason {
+    max-width: 52ch;
+  }
+}
+
+.top-match-caution {
   display: flex;
   gap: var(--space-2);
   font-size: var(--text-sm);
   font-weight: 600;
 }
 
-.top-match-gap svg {
+.top-match-caution svg {
   flex: none;
   margin-top: 0.1em;
+}
+
+/* The task: the only raised surface on the page. */
+.top-match > .booking {
+  margin-top: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+@media (min-width: 640px) {
+  .top-match > .booking {
+    padding: var(--space-6);
+  }
 }
 
 .top-match > .disclosure {
@@ -231,24 +200,37 @@
   display: none;
 }
 
-.overlaps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-6);
+.overlaps > p:first-child {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.overlaps ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
+  font-size: var(--text-sm);
 }
 
 .overlaps li {
   display: flex;
-  align-items: flex-start;
   gap: var(--space-2);
-  font-size: var(--text-sm);
+}
+
+.overlaps li {
+  text-wrap: balance;
+}
+
+.overlaps > .meta {
+  margin-top: var(--space-3);
 }
 
 .overlaps svg {
   flex: none;
-  margin-top: 0.25em;
+  margin-top: 0.2em;
   color: var(--brand-700);
 }
 
@@ -261,30 +243,50 @@
 
 .match-row {
   display: grid;
-  grid-template-columns: 5.25rem minmax(0, 1fr);
+  grid-template-columns: 3.75rem minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-3) var(--space-4);
-  padding-block: var(--space-4);
+  gap: 0 var(--space-3);
+  padding-block: var(--space-3);
   border-top: 1px solid var(--line);
 }
 
-.match-row > .disclosure {
-  grid-column: 2;
-}
+/* On a phone the score and the button share a line under the name, so the text gets the width. */
+@media (max-width: 639px) {
+  .match-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 
-.match-row-more {
-  grid-column: 1 / -1;
+  .match-row-identity {
+    grid-column: 1 / -1;
+  }
+
+  .match-row > .moon-score {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  .match-row > .disclosure {
+    grid-row: 2;
+    grid-column: 2;
+  }
 }
 
 .match-row-identity h3 {
   font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.match-row > .disclosure {
+  margin-right: calc(-1 * var(--space-4));
+  text-decoration: none;
 }
 
 .match-row-more {
   display: grid;
+  grid-column: 1 / -1;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
-  padding-block: var(--space-2) var(--space-4);
+  padding-block: var(--space-4) var(--space-6);
 }
 
 .match-row-more[hidden] {
@@ -292,16 +294,8 @@
 }
 
 @media (min-width: 640px) {
-  .match-row {
-    grid-template-columns: 5.25rem minmax(0, 1fr) auto;
-  }
-
-  .match-row > .disclosure {
-    grid-column: 3;
-  }
-
   .match-row-more {
-    padding-left: 6.25rem;
+    padding-left: 4.5rem;
   }
 }
 
@@ -313,6 +307,7 @@
 }
 
 .choices .button {
+  text-wrap: balance;
   justify-content: flex-start;
   min-height: 3.25rem;
   text-align: left;
@@ -342,12 +337,8 @@
   position: absolute;
 }
 
-.set-aside {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
+.closest-fit {
+  margin-top: var(--space-6);
 }
 
 /* Booking */
@@ -357,9 +348,13 @@
 }
 
 .booking legend {
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-3);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.match-row .booking legend {
   font-size: var(--text-md);
-  font-weight: 700;
 }
 
 .slots-zone {
@@ -370,7 +365,7 @@
 }
 
 .more-times {
-  margin: var(--space-1) 0 0 calc(-1 * var(--space-4));
+  margin: var(--space-1) 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-4));
 }
 
 .days {
@@ -391,7 +386,7 @@
 }
 
 /* Times are the task on this screen, so they carry the brand outline. The chosen one gains a
-   heavier edge and a check, leaving the filled style to "Confirm booking" alone. */
+   heavier edge and a tint, leaving the filled style to "Confirm booking" alone. */
 .slot-face {
   display: flex;
   flex: 1;
@@ -410,18 +405,10 @@
   white-space: nowrap;
 }
 
-.slot-face svg {
-  display: none;
-}
-
 .slot input:checked + .slot-face {
   border-color: var(--brand-900);
   box-shadow: inset 0 0 0 2px var(--brand-900);
-  background: var(--surface-raised);
-}
-
-.slot input:checked + .slot-face svg {
-  display: block;
+  background: var(--brand-100);
 }
 
 .slot input:disabled + .slot-face {
@@ -440,6 +427,12 @@
   font-size: var(--text-sm);
   font-weight: 500;
   scroll-margin-block: var(--space-4);
+}
+
+.confirm-cost {
+  display: block;
+  color: var(--text-muted);
+  font-weight: 400;
 }
 
 .confirm-bar .button {
@@ -472,7 +465,7 @@
   gap: var(--space-3);
   padding: var(--space-4);
   border: 1px solid var(--brand-700);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--brand-100);
 }
 
@@ -532,6 +525,12 @@
   text-decoration: none;
 }
 
+.decision p a:not(.button) {
+  padding: 0.3rem 0.2rem;
+  color: inherit;
+  font-weight: 600;
+}
+
 .decision:focus-visible {
   outline-color: var(--brand-700);
 }
@@ -568,10 +567,6 @@
   display: grid;
   justify-items: start;
   gap: var(--space-2);
-  padding: var(--space-4);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
   font-size: var(--text-sm);
 }
 

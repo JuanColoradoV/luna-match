@@ -120,7 +120,7 @@ export function SimulatorTab() {
           <label className="switch">
             <input type="checkbox" role="switch" checked={outage} onChange={() => setOutage(!outage)} />
             <span className="switch-track" aria-hidden="true" />
-            Schedule system outage
+            Simulate a schedule outage
           </label>
         </form>
 

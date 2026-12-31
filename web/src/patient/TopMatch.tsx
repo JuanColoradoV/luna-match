@@ -1,10 +1,7 @@
 import { ChevronDown, CircleAlert } from 'lucide-react';
-import { useCallback, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import type { MatchedClinician, ScheduleStatus } from '../../../shared/types.ts';
-import { api } from '../api.ts';
-import { ErrorState, Skeleton, SlowServerNote } from '../components/Feedback.tsx';
 import { MoonScore } from '../components/MoonScore.tsx';
-import { useLoad, useSlow } from '../hooks.ts';
 import { Booking } from './Booking.tsx';
 import { Details } from './Details.tsx';
 import { Identity } from './Identity.tsx';
@@ -15,39 +12,33 @@ export interface MatchProps {
   timezone: string;
   scheduleStatus: ScheduleStatus;
   onRefresh: () => void;
+  /** What the patient would pay, shown again before they confirm. */
+  cost: (match: MatchedClinician) => string;
 }
 
 interface TopMatchProps extends MatchProps {
-  label: string;
-  /** Set when this clinician covers none of the needs the patient listed. */
-  gap: string | null;
+  /** What the patient should know before booking, such as a missing specialty or a self-pay price. */
+  cautions: string[];
 }
 
-export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, label, gap }: TopMatchProps) {
+export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, cost, cautions }: TopMatchProps) {
   const [why, setWhy] = useState(false);
   const uid = useId();
   const firstName = match.full_name.split(' ')[0];
 
   return (
-    <article className="top-match" aria-labelledby={`${uid}-name`}>
-      <header className="top-match-header">
-        <div className="top-match-identity">
-          <p className="top-match-rank">{label}</p>
-          <h2 id={`${uid}-name`} className="top-match-name">
-            {match.full_name}
-          </h2>
-          <Identity match={match} />
-        </div>
-        <MoonScore score={match.score} size={72} />
-      </header>
-
-      {gap && (
-        <p className="top-match-gap">
-          <CircleAlert size={18} aria-hidden="true" />
-          {gap}
-        </p>
-      )}
+    <article className="top-match" aria-label={match.full_name}>
+      <div className="top-match-who">
+        <Identity match={match} />
+        <MoonScore score={match.score} />
+      </div>
       <p className="top-match-reason">{match.explanation}</p>
+      {cautions.map((caution) => (
+        <p className="top-match-caution" key={caution}>
+          <CircleAlert size={18} aria-hidden="true" />
+          {caution}
+        </p>
+      ))}
 
       <Booking
         match={match}
@@ -55,6 +46,7 @@ export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, 
         timezone={timezone}
         scheduleStatus={scheduleStatus}
         onRefresh={onRefresh}
+        cost={cost}
       />
 
       <button
@@ -64,34 +56,12 @@ export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, 
         aria-controls={`${uid}-why`}
         onClick={() => setWhy(!why)}
       >
-        {why ? `Hide details about ${firstName}` : `Why ${firstName}?`}
+        {why ? `Hide details about ${firstName}` : `More about ${firstName}`}
         <ChevronDown size={18} aria-hidden="true" />
       </button>
       <div id={`${uid}-why`} className="why" hidden={!why}>
-        {why && (
-          <>
-            <Why key={matchId} matchId={matchId} />
-            <Details match={match} />
-          </>
-        )}
+        {why && <Details match={match} />}
       </div>
     </article>
   );
-}
-
-function Why({ matchId }: { matchId: string }) {
-  const load = useCallback((signal: AbortSignal) => api.explain(matchId, signal), [matchId]);
-  const { data, error, loading, reload } = useLoad(load);
-  const slow = useSlow(loading);
-
-  if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!data) {
-    return (
-      <>
-        <Skeleton label="Loading the explanation" rows={1} />
-        <SlowServerNote show={slow} />
-      </>
-    );
-  }
-  return <p>{data.explanation}</p>;
 }

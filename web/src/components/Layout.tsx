@@ -33,16 +33,10 @@ export function Layout({ children }: { children: ReactNode }) {
       </main>
       <footer className="site-footer">
         {!isOps && <CrisisLines />}
-        <p>Prototype built for the LunaJoy product challenge.</p>
-        <nav className="footer-links" aria-label="More">
-          <Link to="/switch" className="text-link">
-            Preview the after-session check-in
-          </Link>
-          {!isOps && (
-            <Link to="/ops" className="text-link">
-              For reviewers: internal ops view
-            </Link>
-          )}
+        <nav className="demo-note" aria-label="Prototype">
+          <span>Prototype for the LunaJoy product challenge</span>
+          <Link to="/switch">After-session check-in</Link>
+          {!isOps && <Link to="/ops">Ops view</Link>}
         </nav>
       </footer>
     </div>

@@ -43,7 +43,7 @@ export type IntakeStep = 1 | 2 | 3;
 
 /** Required fields with their step, in the order they appear. */
 const REQUIRED = [
-  [1, 'appointment_type', 'Choose therapy or medication support.'],
+  [1, 'appointment_type', 'Choose therapy or medication.'],
   [2, 'state', 'Choose the state you are in.'],
   [2, 'insurance_provider', 'Choose your insurance, or paying without insurance.'],
 ] as const;

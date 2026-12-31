@@ -153,7 +153,7 @@ export function explainTopMatch(audit: MatchAudit, clinician: Clinician | undefi
   if (needs.length) extras.push(`focuses on ${listOf(needs.map(needName))}`);
   if (request.gender_preference === clinician.gender) extras.push('matches your gender preference');
   if (soonness >= 0.7) {
-    extras.push(soonness >= 0.9 ? 'had an opening within a day of your search' : 'had an opening within three days of your search');
+    extras.push(soonness >= 0.9 ? 'could see you within a day of your search' : 'could see you within three days of your search');
   }
   if (extras.length) sentences.push(`${firstName} also ${extras.length === 2 ? extras.join(', and ') : listOf(extras)}.`);
 

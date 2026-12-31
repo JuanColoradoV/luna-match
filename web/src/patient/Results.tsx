@@ -1,6 +1,6 @@
 import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
-import { CLINICAL_NEEDS, LANGUAGES, STATES, labelOf } from '../../../shared/options.ts';
+import { CLINICAL_NEEDS, INSURERS, LANGUAGES, STATES, labelOf } from '../../../shared/options.ts';
 import type { MatchedClinician, MatchRequest, RelaxedPreference } from '../../../shared/types.ts';
 import { Notice } from '../components/Feedback.tsx';
 import { inSentence, listOf } from '../format.ts';
@@ -27,53 +27,64 @@ const widened = (relax: RelaxedPreference[], request: MatchRequest): string => {
   return relax[0] === 'gender' ? 'clinicians of any gender' : `clinicians who do not offer ${languageName(request)}`;
 };
 
+const needsOf = (request: MatchRequest): string =>
+  listOf(
+    request.clinical_needs.map((need) => inSentence(labelOf(CLINICAL_NEEDS, need))),
+    'disjunction',
+  );
+
+/** The page title is the answer itself, so nobody has to look for it. */
+export function resultsTitle({ response, request }: Matches): string {
+  const top = response.results[0];
+  if (top) return top.covers_needs ? `We recommend ${top.full_name}` : `No available clinician lists ${needsOf(request)}`;
+  return response.relaxation_options.length > 0
+    ? 'No available clinician matches all your preferences'
+    : 'Nobody is available for these choices';
+}
+
 export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
   const { response, request } = matches;
   const { results, relaxed } = response;
   const scheduleDown = response.schedule_status === 'unavailable';
   const grouped = request.insurance_provider !== 'self_pay';
 
-  const needs = listOf(
-    request.clinical_needs.map((need) => inSentence(labelOf(CLINICAL_NEEDS, need))),
-    'disjunction',
-  );
+  const [top, ...others] = results;
   const covering = results.filter((match) => match.covers_needs);
   const notCovering = results.filter((match) => !match.covers_needs);
 
-  // Same order as the server ranks: covers a need, then in network, then score.
+  const noneCovering = results.length > 0 && covering.length === 0;
+
+  // Everyone after the recommendation, in the server's order: covers a need, then in network, then score.
+  const fits = others.filter((match) => match.covers_needs);
   const groups = [
-    ...(grouped
-      ? [
-          {
-            id: 'in',
-            title: 'In your network',
-            note: null,
-            items: covering.filter((match) => match.in_network),
-          },
-          {
-            id: 'out',
-            title: 'Outside your network',
-            note: `You would pay the self-pay rate. LunaJoy lists ${selfPayPrice(request)}.`,
-            items: covering.filter((match) => !match.in_network),
-          },
-        ]
-      : [{ id: 'all', title: null, note: null, items: covering }]),
+    {
+      id: 'in',
+      title: grouped ? 'Also in your network' : 'Other options',
+      note: '',
+      items: grouped ? fits.filter((match) => match.in_network) : fits,
+    },
+    {
+      id: 'out',
+      title: 'Outside your network',
+      note: top?.in_network ? `LunaJoy lists ${selfPayPrice(request)}.` : '',
+      items: grouped ? fits.filter((match) => !match.in_network) : [],
+    },
     {
       id: 'uncovered',
       title: 'Other clinicians',
-      note: [
-        'They do not list the help you asked for.',
-        grouped && notCovering.some((match) => !match.in_network)
-          ? `Outside your network you would pay the self-pay rate. LunaJoy lists ${selfPayPrice(request)}.`
-          : '',
-      ]
-        .join(' ')
-        .trim(),
-      items: notCovering,
+      note: noneCovering
+        ? ''
+        : [
+            'They do not list the help you asked for.',
+            grouped && notCovering.some((match) => !match.in_network)
+              ? `Outside your network, LunaJoy lists ${selfPayPrice(request)}.`
+              : '',
+          ]
+            .join(' ')
+            .trim(),
+      items: others.filter((match) => !match.covers_needs),
     },
   ].filter((group) => group.items.length > 0);
-
-  const noneCovering = results.length > 0 && covering.length === 0;
 
   // The "set aside" and "nobody matched" panels and the "Other clinicians" heading already say these,
   // so do not say them twice.
@@ -91,6 +102,10 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
     timezone: response.timezone,
     scheduleStatus: response.schedule_status,
     onRefresh,
+    cost: (match: MatchedClinician) =>
+      grouped && match.in_network
+        ? `${labelOf(INSURERS, request.insurance_provider)} is in network. Your plan sets your cost, and we have not checked it.`
+        : `LunaJoy lists ${selfPayPrice(request)}.`,
   };
 
   const rows = (items: MatchedClinician[]) =>
@@ -109,14 +124,12 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
       )}
 
       {relaxed.length > 0 && (
-        <Notice>
-          <div className="set-aside">
-            <p>You chose to include {widened(relaxed, request)}.</p>
-            <button type="button" className="button button-secondary" onClick={() => onRelax([])}>
-              Undo
-            </button>
-          </div>
-        </Notice>
+        <p className="set-aside">
+          You chose to include {widened(relaxed, request)}.{' '}
+          <button type="button" className="text-link" onClick={() => onRelax([])}>
+            Undo
+          </button>
+        </p>
       )}
 
       {notices.map((notice) => (
@@ -142,37 +155,34 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
           <CareNavigation request={request} />
         ))}
 
-      {groups.map((group, index) => {
-        const [first, ...rest] = group.items;
-        if (!first) return null;
-        const isTopGroup = index === 0;
-        // The recommendation needs no network heading of its own: the card already says "In network".
-        const headed = group.title && !(isTopGroup && group.id === 'in');
-        return (
-          <div className="group" key={group.id}>
-            {headed && (
-              <div className="group-head">
-                <h2>{group.title}</h2>
-                {group.note && <p>{group.note}</p>}
-                {noneCovering && group.id === 'uncovered' && <AskNavigator key={response.match_id} />}
-              </div>
-            )}
-            {isTopGroup && (
-              <TopMatch
-                key={first.clinician_id}
-                match={first}
-                label={first.covers_needs ? 'Our recommendation' : 'Closest fit'}
-                gap={first.covers_needs ? null : `${first.full_name} does not list ${needs}.`}
-                {...shared}
-              />
-            )}
-            {isTopGroup && (group.id === 'in' || group.id === 'all') && rest.length > 0 && (
-              <h2 className="others-title">Other good options{group.id === 'in' && ' in your network'}</h2>
-            )}
-            {rows(isTopGroup ? rest : group.items)}
+      {noneCovering && top && (
+        <>
+          <p className="lede">A care navigator can look further for you, or you can book the closest fit below.</p>
+          <AskNavigator key={response.match_id} primary />
+          <h2 className="closest-fit">{top.full_name} is the closest fit</h2>
+        </>
+      )}
+
+      {top && (
+        <TopMatch
+          key={top.clinician_id}
+          match={top}
+          cautions={[
+            ...(grouped && !top.in_network ? [`Outside your network. LunaJoy lists ${selfPayPrice(request)}.`] : []),
+          ]}
+          {...shared}
+        />
+      )}
+
+      {groups.map((group) => (
+        <section className="group" key={group.id} aria-labelledby={`group-${group.id}`}>
+          <div className="group-head">
+            <h2 id={`group-${group.id}`}>{group.title}</h2>
+            {group.note && <p>{group.note}</p>}
           </div>
-        );
-      })}
+          {rows(group.items)}
+        </section>
+      ))}
     </>
   );
 }
@@ -202,13 +212,19 @@ function AskNavigator({ primary = false }: { primary?: boolean }) {
 function Consent({ matches, onRelax }: { matches: Matches; onRelax: ResultsProps['onRelax'] }) {
   const { response, request } = matches;
   const [kept, setKept] = useState(false);
+  const options = response.relaxation_options;
+  const genderOnly = options.length === 1 && options[0]?.relax.join() === 'gender';
 
   return (
     <div className="care-navigation">
-      <h2>Nobody in {labelOf(STATES, request.state)} meets every preference right now</h2>
-      <p>Your preferences stay as they are unless you choose otherwise.</p>
+      <p>
+        {genderOnly
+          ? `There are openings in ${labelOf(STATES, request.state)}, but none with a clinician of the gender you chose. `
+          : `This is about who is open in ${labelOf(STATES, request.state)} right now. `}
+        Your preferences stay as they are unless you choose otherwise.
+      </p>
       <div className="choices">
-        {response.relaxation_options.map((option) => (
+        {options.map((option) => (
           <button
             key={option.relax.join('+')}
             type="button"
@@ -231,7 +247,6 @@ function Consent({ matches, onRelax }: { matches: Matches; onRelax: ResultsProps
 function CareNavigation({ request }: { request: MatchRequest }) {
   return (
     <div className="care-navigation">
-      <h2>A care navigator will help</h2>
       <p>
         No clinician in {labelOf(STATES, request.state)} can take new patients for this kind of care with these choices.
         You can also check two things:

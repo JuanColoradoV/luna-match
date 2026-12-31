@@ -31,6 +31,18 @@ const NEXT_STEP: Record<SwitchDecision, string> = {
   care_navigation: 'Talk with a care navigator',
 };
 
+/** In a safety message the numbers must be one tap away. */
+const withPhoneLinks = (message: string) =>
+  message.split(/\b(911|988)\b/).map((part, i) =>
+    i % 2 ? (
+      <a key={i} href={`tel:${part}`}>
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+
 const loadClinicians = (signal: AbortSignal) => api.clinicians(signal);
 const emptyDraft: Draft = { rating: null, reason: '' };
 
@@ -53,6 +65,7 @@ export function SwitchPage() {
   const resultRef = useRef<HTMLDivElement>(null);
 
   const clinicians = [...(list.data?.clinicians ?? [])].sort((a, b) => a.full_name.localeCompare(b.full_name));
+  const unsafe = result?.decision === 'care_navigation' && leftOut;
   const known = clinicians.some((c) => c.id === clinicianId) ? clinicianId : '';
 
   useEffect(() => {
@@ -129,7 +142,7 @@ export function SwitchPage() {
       {list.error && <ErrorState message={list.error} onRetry={list.reload} />}
       {list.loading && !list.data && <Skeleton label="Loading clinicians" rows={2} />}
 
-      {list.data && (
+      {list.data && !unsafe && (
         <form ref={formRef} onSubmit={submit} noValidate>
           <fieldset className="intake" disabled={sending}>
           <div className="field">
@@ -173,7 +186,7 @@ export function SwitchPage() {
                   type="radio"
                   name="sessions"
                   value={String(n)}
-                  label={String(n)}
+                  label={n === 3 ? '3 or more' : String(n)}
                   checked={sessions === n}
                   onChange={() => {
                     setSessions(n);
@@ -185,6 +198,7 @@ export function SwitchPage() {
               ))}
             </div>
             <FieldError id="sessions-error" message={errors.sessions} />
+            {sessions === 3 && <p className="meta">Tell us about your three most recent sessions, oldest first.</p>}
           </fieldset>
 
           {drafts.slice(0, sessions ?? 0).map((draft, i) => (
@@ -248,8 +262,8 @@ export function SwitchPage() {
       {result && (
         <div className="decision" ref={resultRef} tabIndex={-1} aria-labelledby="decision-title">
           <p className="decision-label">Your next step</p>
-          <h2 id="decision-title">{NEXT_STEP[result.decision]}</h2>
-          <p>{result.message}</p>
+          <h2 id="decision-title">{unsafe ? 'You can change clinicians now' : NEXT_STEP[result.decision]}</h2>
+          <p>{withPhoneLinks(result.message)}</p>
           <p>
             <Link className="button decision-next" to="/">
               {leftOut || result.decision === 'approved'

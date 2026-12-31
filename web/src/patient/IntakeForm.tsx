@@ -62,7 +62,7 @@ export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy,
       {shows(1) && (
         <>
           <fieldset className="field">
-            <legend className={step && 'sr-only'}>What kind of care are you looking for?</legend>
+            <legend>What kind of care are you looking for?</legend>
             <div className="choice-pair care-types">
               {CARE_TYPES.map((option) => (
                 <Choice
@@ -82,12 +82,12 @@ export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy,
             <FieldError id={errorId('appointment_type')} message={errorFor('appointment_type')} />
           </fieldset>
 
-          {value.appointment_type === 'therapy' && (
+          {value.appointment_type !== 'medication' && (
             <fieldset className="field">
               <legend>
                 What would you like help with? <span className="optional">(optional)</span>
               </legend>
-              <div className="chips">
+              <div className="options options-many">
                 {CLINICAL_NEEDS.map((need) => (
                   <Choice
                     key={need.value}
@@ -118,7 +118,7 @@ export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy,
             errorId={errorId('state')}
           />
           <SelectField
-            label="Insurance"
+            label="Insurance or self-pay"
             name={`${uid}-insurance_provider`}
             value={value.insurance_provider}
             onChange={(next) => set('insurance_provider', next)}
@@ -156,7 +156,7 @@ export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy,
           </div>
           <fieldset className="field">
             <legend>When do you prefer to meet? {optional}</legend>
-            <div className="chips">
+            <div className="options options-short">
               {TIME_SLOTS.map((slot) => (
                 <Choice
                   key={slot.value}
@@ -173,7 +173,7 @@ export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy,
 
           <fieldset className="field">
             <legend>How soon would you like to start? {optional}</legend>
-            <div className="chips">
+            <div className="options options-long">
               {URGENCY.map((option) => (
                 <Choice
                   key={option.value}
@@ -190,9 +190,11 @@ export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy,
         </>
       )}
 
-      <button type="submit" className="button button-primary button-wide" disabled={busy}>
-        {busy ? 'Finding matches…' : submitLabel}
-      </button>
+      <div className="form-action">
+        <button type="submit" className="button button-primary button-wide" disabled={busy}>
+          {busy ? 'Finding matches…' : submitLabel}
+        </button>
+      </div>
     </form>
   );
 }

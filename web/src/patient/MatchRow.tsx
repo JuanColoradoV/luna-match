@@ -17,7 +17,7 @@ const availability = (match: MatchedClinician, status: ScheduleStatus, timeZone:
     if (wait <= HOUR_MS) return 'Available within the hour';
     if (dayIn(match.next_opening, timeZone) === dayIn(new Date().toISOString(), timeZone)) return 'Available today';
   }
-  return match.available ? 'Available within 3 days' : 'Not available within 3 days';
+  return match.available ? 'Available within 3\u00a0days' : 'Not available within 3\u00a0days';
 };
 
 interface MatchRowProps extends MatchProps {
@@ -25,13 +25,13 @@ interface MatchRowProps extends MatchProps {
   showNetwork: boolean;
 }
 
-export function MatchRow({ match, matchId, timezone, scheduleStatus, onRefresh, showNetwork }: MatchRowProps) {
+export function MatchRow({ match, matchId, timezone, scheduleStatus, onRefresh, cost, showNetwork }: MatchRowProps) {
   const [open, setOpen] = useState(false);
   const uid = useId();
 
   return (
     <li className="match-row">
-      <MoonScore score={match.score} size={40} />
+      <MoonScore score={match.score} short />
       <div className="match-row-identity">
         <h3 id={`${uid}-name`}>{match.full_name}</h3>
         <Identity match={match} />
@@ -42,13 +42,13 @@ export function MatchRow({ match, matchId, timezone, scheduleStatus, onRefresh, 
       </div>
       <button
         type="button"
-        className="button button-secondary disclosure"
+        className="button button-quiet disclosure"
         aria-expanded={open}
         aria-controls={`${uid}-more`}
         aria-describedby={`${uid}-name`}
         onClick={() => setOpen(!open)}
       >
-        {open ? 'Close' : scheduleStatus === 'unavailable' ? 'See profile' : 'See times'}
+        {open ? 'Hide' : scheduleStatus === 'unavailable' ? 'See profile' : 'See times'}
         <ChevronDown size={18} aria-hidden="true" />
       </button>
       <div id={`${uid}-more`} className="match-row-more" hidden={!open}>
@@ -59,6 +59,7 @@ export function MatchRow({ match, matchId, timezone, scheduleStatus, onRefresh, 
           timezone={timezone}
           scheduleStatus={scheduleStatus}
           onRefresh={onRefresh}
+          cost={cost}
         />
         <Details match={match} />
       </div>

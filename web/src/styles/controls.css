@@ -96,7 +96,22 @@
 /* Forms */
 .intake {
   display: grid;
-  gap: var(--space-8);
+  gap: var(--space-6);
+}
+
+/* The way forward is always on screen, however long the questions are. */
+.form-action {
+  position: sticky;
+  bottom: 0;
+  padding-block: var(--space-3) max(var(--space-3), env(safe-area-inset-bottom));
+  background: var(--surface);
+}
+
+/* On a phone the list can continue under the button, so the edge shows it. */
+@media (max-width: 639px) {
+  .form-action {
+    border-top: 1px solid var(--line);
+  }
 }
 
 fieldset {
@@ -108,6 +123,7 @@ fieldset {
 
 legend {
   padding: 0;
+  text-wrap: balance;
 }
 
 .field {
@@ -127,7 +143,7 @@ fieldset.field {
 }
 
 fieldset.field > legend {
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
 .optional {
@@ -291,35 +307,64 @@ select[aria-invalid='true'] {
   gap: var(--space-2);
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+.care-types .choice-face {
+  min-height: 4rem;
 }
 
-.chips .choice-face {
-  min-height: 2.75rem;
-  padding-inline: var(--space-4);
-  border-radius: 2rem;
-}
-
-.chips .choice-mark {
-  display: none;
-}
-
-.chips input:checked + .choice-face {
-  box-shadow: inset 0 0 0 1px var(--brand-700);
-  background: var(--brand-100);
+.care-types .choice-text > span:first-child {
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
-.chips .choice:not(.choice-radio) input:checked + .choice-face .choice-mark {
+/* Secondary questions are plain lists, so the one boxed choice on a step stands out. */
+.options {
   display: grid;
-  width: auto;
-  height: auto;
-  border: 0;
-  background: transparent;
-  color: var(--brand-700);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-2);
+}
+
+@media (min-width: 640px) {
+  .options-many {
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+  }
+
+  .options-short {
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 639px) {
+  .options-long,
+  .care-types {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.options .choice-face {
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: var(--space-1) 0;
+  border-color: transparent;
+  background: none;
+  font-size: var(--text-md);
+}
+
+.options input:checked + .choice-face {
+  border-color: transparent;
+  background: none;
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .options .choice input:hover + .choice-face {
+    border-color: transparent;
+  }
+
+  .options .choice input:hover + .choice-face .choice-mark {
+    border-color: var(--brand-700);
+  }
 }
 
 .segmented,

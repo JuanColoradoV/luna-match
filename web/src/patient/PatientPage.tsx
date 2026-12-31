@@ -10,21 +10,24 @@ import { Appointments } from './Appointments.tsx';
 import { IntakeForm } from './IntakeForm.tsx';
 import { toRequest, type IntakeState, type IntakeStep } from './intake.ts';
 import { usePatient } from './PatientContext.tsx';
-import { Results } from './Results.tsx';
+import { Results, resultsTitle } from './Results.tsx';
 
 const STEPS: Record<IntakeStep, { title: string; lede?: string }> = {
-  1: { title: 'What kind of care are you looking for?' },
+  1: {
+    title: 'Find a clinician who fits you',
+    lede: 'Answer a few questions. We will recommend someone, tell you why, and show times you can book.',
+  },
   2: { title: 'Where are you, and how will you pay?', lede: 'We only show clinicians licensed in your state.' },
   3: { title: 'Anything else that matters to you?', lede: 'All optional. Skip anything you like.' },
 };
 
-const summarize = (request: MatchRequest): string =>
+const summarize = (request: MatchRequest, relaxed: RelaxedPreference[] = []): string =>
   [
     request.appointment_type === 'therapy' ? 'Therapy' : 'Medication',
     labelOf(STATES, request.state),
     labelOf([...INSURERS, SELF_PAY], request.insurance_provider),
-    request.language !== 'english' && labelOf(LANGUAGES, request.language),
-    request.gender_preference && labelOf(GENDERS, request.gender_preference),
+    request.language !== 'english' && !relaxed.includes('language') && labelOf(LANGUAGES, request.language),
+    request.gender_preference && !relaxed.includes('gender') && labelOf(GENDERS, request.gender_preference),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -49,9 +52,9 @@ export function PatientPage() {
   const reachable = !intake.appointment_type ? 1 : request ? 3 : 2;
   const step = Math.min(Math.max(asked || 1, 1), reachable) as IntakeStep;
   const showForm = !submitted || editing || asked > 0;
-  /** True whenever the results on screen were not produced by the preferences on screen. */
   /** Once a time is booked from these results, the confirmation replaces them. */
   const booked = !!matches && !loading && bookings.some((b) => b.match_id === matches.response.match_id);
+  /** True whenever the results on screen were not produced by the preferences on screen. */
   const stale = loading || error !== null || !matches || requestKey !== JSON.stringify(matches.request);
 
   const run = (next: MatchRequest) => {
@@ -143,6 +146,12 @@ export function PatientPage() {
   if (editing) {
     return (
       <div className="intake-page">
+        <div className="step-bar">
+          <button type="button" className="button button-quiet" onClick={closeEdit}>
+            <ArrowLeft size={18} aria-hidden="true" />
+            Back to matches without changes
+          </button>
+        </div>
         <h1 ref={headingRef} tabIndex={-1}>
           Change your answers
         </h1>
@@ -153,9 +162,6 @@ export function PatientPage() {
           submitLabel="Update matches"
           serverErrors={fieldErrors}
         />
-        <button type="button" className="button button-quiet button-wide" onClick={closeEdit}>
-          Back to matches without changes
-        </button>
       </div>
     );
   }
@@ -178,6 +184,9 @@ export function PatientPage() {
             {title}
           </h1>
           {lede && <p className="lede">{lede}</p>}
+          {step === 1 && (
+            <p className="meta">This demo uses fictional clinicians. Please do not enter real health information.</p>
+          )}
         </div>
         {excludedNotes}
         <IntakeForm
@@ -189,9 +198,6 @@ export function PatientPage() {
           submitLabel={step === 3 ? 'Show my matches' : 'Continue'}
           serverErrors={fieldErrors}
         />
-        {step === 1 && (
-          <p className="meta">This is a demo with fictional clinicians. Please do not enter real health information.</p>
-        )}
       </div>
     );
   }
@@ -203,17 +209,17 @@ export function PatientPage() {
           {announcement}
         </p>
         <div className="results-head">
-          <h1 id="results-title" ref={headingRef} tabIndex={-1}>
-            {booked ? 'Your time is booked' : 'Your matches'}
-          </h1>
           {!booked && (
             <p>
-              {request && summarize(request)}{' '}
+              Based on: {request && summarize(request, matches?.response.relaxed)}{' '}
               <button type="button" className="text-link" onClick={() => setDraft(intake)}>
                 Change answers
               </button>
             </p>
           )}
+          <h1 id="results-title" ref={headingRef} tabIndex={-1}>
+            {booked ? 'Your demo booking is complete' : matches && !loading ? resultsTitle(matches) : 'Finding your matches'}
+          </h1>
         </div>
         <SlowServerNote show={slow} />
         <Appointments titled={!booked} />

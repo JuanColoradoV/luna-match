@@ -33,7 +33,7 @@ export function LoadTab() {
   return (
     <>
       <div className="panel-head">
-        <p>Who has room for new patients? Full clinicians are never offered.</p>
+        <p>Who has room for new patients? Clinicians stop being offered once they are full; recent matches include earlier ones.</p>
         <button type="button" className="button button-secondary" onClick={reload} disabled={loading}>
           <RefreshCw size={16} aria-hidden="true" />
           {loading ? 'Refreshing…' : 'Refresh'}

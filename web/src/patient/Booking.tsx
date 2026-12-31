@@ -1,4 +1,4 @@
-import { Check, CircleAlert } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Slot } from '../../../shared/types.ts';
 import { api, ApiFailure } from '../api.ts';
@@ -13,7 +13,7 @@ const FEW = 3;
 
 type Problem = { message: string; expired: boolean };
 
-export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh }: MatchProps) {
+export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh, cost }: MatchProps) {
   const { addBooking } = usePatient();
   const [refreshed, setRefreshed] = useState<{ matchId: string; slots: Slot[] } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -119,7 +119,6 @@ export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh }:
                         }}
                       />
                       <span className="slot-face">
-                        <Check size={16} strokeWidth={3} aria-hidden="true" />
                         {clockIn(slot.start, timezone)}
                       </span>
                     </label>
@@ -152,6 +151,7 @@ export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh }:
         <div className="confirm-bar" ref={confirmBar}>
           <p>
             {dateTimeIn(chosen, timezone)} with {match.full_name}
+            <span className="confirm-cost">{openings.find((slot) => slot.start === chosen)?.duration_minutes} minutes. {cost(match)}</span>
           </p>
           <button type="button" className="button button-primary" onClick={confirm} disabled={sending}>
             {sending ? 'Booking…' : 'Confirm booking'}

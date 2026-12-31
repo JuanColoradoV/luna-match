@@ -1,10 +1,11 @@
 import { GENDERS, labelOf } from '../../../shared/options.ts';
 import type { MatchedClinician } from '../../../shared/types.ts';
+import { usePatient } from './PatientContext.tsx';
 
 const CREDENTIALS: Record<string, string> = {
-  LCSW: 'Licensed clinical social worker',
-  LPC: 'Licensed professional counselor',
-  LMFT: 'Licensed marriage and family therapist',
+  LCSW: 'Clinical social worker',
+  LPC: 'Professional counselor',
+  LMFT: 'Marriage and family therapist',
   PsyD: 'Psychologist',
   'PMHNP-BC': 'Psychiatric nurse practitioner',
   MD: 'Psychiatrist',
@@ -12,9 +13,13 @@ const CREDENTIALS: Record<string, string> = {
 
 /** The one line under a clinician's name. The licence letters and languages are in the details. */
 export function Identity({ match }: { match: MatchedClinician }) {
+  const { matches } = usePatient();
+  // A prescriber in a therapy search looks like a mistake unless the line says why.
+  const alsoTherapy = match.credentials === 'PMHNP-BC' && matches?.request.appointment_type === 'therapy';
   return (
     <p className="identity">
       {labelOf(GENDERS, match.gender)} · {CREDENTIALS[match.credentials] ?? match.credentials}
+      {alsoTherapy && ' · Offers therapy'}
     </p>
   );
 }

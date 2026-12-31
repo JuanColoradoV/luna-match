@@ -25,13 +25,13 @@ export function MoonPhase({ fraction, size }: MoonPhaseProps) {
   );
 }
 
-export function MoonScore({ score, size = 40 }: { score: number; size?: 40 | 72 }) {
+export function MoonScore({ score, short = false }: { score: number; short?: boolean }) {
   return (
-    <span className={`moon-score moon-score-${size}`} role="img" aria-label={`Match score ${score} out of 100`}>
-      <MoonPhase fraction={score / 100} size={size} />
-      <span className="moon-score-text" aria-hidden="true">
-        <span className="moon-score-number">{score}</span>
-        <span className="moon-score-scale">{size === 72 ? 'of 100 match' : 'of 100'}</span>
+    <span className="moon-score" role="img" aria-label={`Match score ${score} out of 100`}>
+      <MoonPhase fraction={score / 100} size={short ? 24 : 28} />
+      <span aria-hidden="true">
+        <strong>{score}</strong>
+        {!short && ' of 100 match'}
       </span>
     </span>
   );

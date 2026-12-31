@@ -29,13 +29,13 @@ Scores and appointment times are computed against the current clock, so numbers 
 | When | Evenings |
 | How soon | As soon as possible |
 
-Select **Show my matches**. Expect four clinicians: Mariana Solís as the recommendation, two other options in network, and Marcus Bell under "Outside your network". Open **Why Mariana?** for the full reasons, or **See times** on any other clinician.
+Select **Show my matches**. Expect four clinicians: Mariana Solís as the recommendation, two other options in network, and Marcus Bell under "Outside your network". Open **More about Mariana** for the full reasons, or **See times** on any other clinician.
 
 **2. Medication hides clinical needs (20 seconds).** Select **Change answers** and choose **Medication**. The needs question disappears and needs play no part in the ranking. Select **Update matches**.
 
-**3. Consent before relaxing a preference (30 seconds).** Use **Change answers** again: Therapy, state **Alaska**, language **English**, clinician gender **Man**. No one meets every preference, so no one is shown. Select **Include clinicians of any gender**. The results appear with a note of what you chose, and an **Undo** button.
+**3. Consent before relaxing a preference (30 seconds).** Use **Change answers** again: Therapy, state **Alaska**, language **English**, clinician gender **Man**. No available clinician matches every preference, so no one is shown. Select **Include clinicians of any gender**. The results appear with a note of what you chose, and an **Undo** button.
 
-**4. Ops view and an outage (40 seconds).** Select **For reviewers: internal ops view** in the footer. Open **Simulator**, keep "Postpartum therapy in Texas, urgent", and turn on **Schedule system outage**. Availability and time fit drop to weight 0, the other weights are rescaled, and candidates are still ranked. This is a what-if: it changes nothing live. The **Audit log** tab shows the funnel, rules and points behind your earlier matches.
+**4. Ops view and an outage (40 seconds).** Select **Ops view** in the footer. Open **Simulator**, keep "Postpartum therapy in Texas, urgent", and turn on **Simulate a schedule outage**. Availability and time fit drop to weight 0, the other weights are rescaled, and candidates are still ranked. This is a what-if: it changes nothing live. The **Audit log** tab shows the funnel, rules and points behind your earlier matches.
 
 **5. Switching clinicians (30 seconds).** Open `/switch` (or book a time and follow "Preview the after-session check-in"). Choose any clinician and how many sessions you had.
 
@@ -145,7 +145,7 @@ curl -s http://localhost:3001/api/match/explain
 {
   "match_id": "m_15358391-d89a-41b2-a9ab-e052bce42012",
   "clinician_id": "c01",
-  "explanation": "Mariana Solís is your closest match: licensed in Texas, speaks Spanish, and accepts Aetna. Mariana also focuses on trauma and anxiety, and had an opening within a day of your search. Everything you asked for lines up."
+  "explanation": "Mariana Solís is your closest match: licensed in Texas, speaks Spanish, and accepts Aetna. Mariana also focuses on trauma and anxiety, and could see you within a day of your search. Everything you asked for lines up."
 }
 ```
 
@@ -307,3 +307,4 @@ docs/        Architecture, matching logic, product decisions
 - [Product decisions](docs/product-decisions.md): problem, choices and trade-offs, metrics, rollout, roadmap
 - [Matching logic](docs/matching-logic.md): formula, rules, worked example, schemas
 - [Architecture](docs/architecture.md): components, data flow, stack, path to production
+- [UX review](docs/ux-review.md): what was checked, what changed, what is still open

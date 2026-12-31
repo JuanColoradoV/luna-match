@@ -3,7 +3,6 @@ import type {
   AppointmentRequest,
   Clinician,
   ClinicianLoadRow,
-  ExplainResponse,
   MatchAudit,
   MatchAuditSummary,
   MatchRequest,
@@ -80,8 +79,6 @@ const id = encodeURIComponent;
 export const api = {
   match: (payload: MatchRequest, signal?: AbortSignal) =>
     post<MatchResponse>('/match', { ...payload, session_id: SESSION_ID }, signal),
-  explain: (matchId: string, signal?: AbortSignal) =>
-    get<ExplainResponse>(`/match/explain?match_id=${id(matchId)}`, signal),
   clinicians: (signal?: AbortSignal) => get<{ clinicians: Clinician[] }>('/clinicians', signal),
   slots: (clinicianId: string, signal?: AbortSignal) =>
     get<{ slots: Slot[] }>(`/clinicians/${id(clinicianId)}/slots`, signal),
