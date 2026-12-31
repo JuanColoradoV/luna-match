@@ -17,7 +17,10 @@ export function MatchFacts({ match, scheduleStatus, timeZone, selfPay }: MatchFa
   const wait = match.next_opening === null ? null : Date.parse(match.next_opening) - Date.now();
   const soon = !unknown && wait !== null && wait > 0 && wait <= HOUR_MS;
   const today =
-    match.next_opening !== null && dayIn(match.next_opening, timeZone) === dayIn(new Date().toISOString(), timeZone);
+    match.next_opening !== null &&
+    wait !== null &&
+    wait > 0 &&
+    dayIn(match.next_opening, timeZone) === dayIn(new Date().toISOString(), timeZone);
   const Availability = unknown ? CircleHelp : soon ? CalendarClock : match.available ? CalendarCheck : CalendarX;
   const Network = match.in_network ? ShieldCheck : Shield;
 
