@@ -6,8 +6,8 @@ import { ErrorState, Skeleton, SlowServerNote } from '../components/Feedback.tsx
 import { MoonScore } from '../components/MoonScore.tsx';
 import { useLoad, useSlow } from '../hooks.ts';
 import { Booking } from './Booking.tsx';
+import { Details } from './Details.tsx';
 import { Identity } from './Identity.tsx';
-import { MatchFacts, Overlaps } from './MatchFacts.tsx';
 
 export interface MatchProps {
   match: MatchedClinician;
@@ -15,29 +15,27 @@ export interface MatchProps {
   timezone: string;
   scheduleStatus: ScheduleStatus;
   onRefresh: () => void;
-  selfPay: boolean;
 }
 
 interface TopMatchProps extends MatchProps {
   label: string;
   /** Set when this clinician covers none of the needs the patient listed. */
   gap: string | null;
-  /** h4 when the card sits under a network group heading. */
-  heading: 'h3' | 'h4';
 }
 
-export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, selfPay, label, gap, heading: Name }: TopMatchProps) {
+export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, label, gap }: TopMatchProps) {
   const [why, setWhy] = useState(false);
   const uid = useId();
+  const firstName = match.full_name.split(' ')[0];
 
   return (
     <article className="top-match" aria-labelledby={`${uid}-name`}>
       <header className="top-match-header">
         <div className="top-match-identity">
           <p className="top-match-rank">{label}</p>
-          <Name id={`${uid}-name`} className="top-match-name">
+          <h2 id={`${uid}-name`} className="top-match-name">
             {match.full_name}
-          </Name>
+          </h2>
           <Identity match={match} />
         </div>
         <MoonScore score={match.score} size={72} />
@@ -50,7 +48,6 @@ export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, 
         </p>
       )}
       <p className="top-match-reason">{match.explanation}</p>
-      <MatchFacts match={match} scheduleStatus={scheduleStatus} timeZone={timezone} selfPay={selfPay} />
 
       <Booking
         match={match}
@@ -58,15 +55,7 @@ export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, 
         timezone={timezone}
         scheduleStatus={scheduleStatus}
         onRefresh={onRefresh}
-        selfPay={selfPay}
       />
-
-      <Overlaps items={match.overlapping_attributes} />
-
-      <div className="about">
-        <p className="about-title">About {match.full_name}</p>
-        <p>{match.bio}</p>
-      </div>
 
       <button
         type="button"
@@ -75,11 +64,16 @@ export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, 
         aria-controls={`${uid}-why`}
         onClick={() => setWhy(!why)}
       >
-        {why ? 'Hide why this match' : 'Show why this match'}
+        {why ? `Hide details about ${firstName}` : `Why ${firstName}?`}
         <ChevronDown size={18} aria-hidden="true" />
       </button>
       <div id={`${uid}-why`} className="why" hidden={!why}>
-        {why && <Why key={matchId} matchId={matchId} />}
+        {why && (
+          <>
+            <Why key={matchId} matchId={matchId} />
+            <Details match={match} />
+          </>
+        )}
       </div>
     </article>
   );

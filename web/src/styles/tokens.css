@@ -1,23 +1,22 @@
 :root {
   color-scheme: light;
 
-  /* Deep green, the brand hue, and neutrals tinted toward it. */
-  --green-900: oklch(27% 0.035 176);
-  --green-800: oklch(35% 0.042 176);
-  --green-700: oklch(42% 0.045 176); /* #31554d */
-  --green-200: oklch(88% 0.028 170);
-  --green-100: oklch(93.5% 0.022 168);
-  --gold: oklch(81% 0.167 75); /* #fbb117 */
+  /* A quiet twilight lavender with a soft moon gold. Neutrals are tinted toward the lavender. */
+  --brand-900: oklch(30% 0.068 285);
+  --brand-800: oklch(41% 0.085 285);
+  --brand-700: oklch(48% 0.085 285);
+  --brand-200: oklch(89% 0.036 285);
+  --brand-100: oklch(95% 0.02 285);
+  --gold: oklch(86% 0.1 85);
 
-  --surface: oklch(96.8% 0.009 166);
-  --surface-raised: oklch(99.3% 0.003 166);
-  --surface-sunken: oklch(94% 0.012 168);
-  --text: oklch(24% 0.028 174);
-  --text-muted: oklch(44% 0.028 174);
-  --line: oklch(87% 0.018 170);
-  --line-strong: oklch(62% 0.03 172);
-  --on-green: oklch(97.5% 0.01 165);
-  --on-green-muted: oklch(88% 0.025 168);
+  --surface: oklch(97.6% 0.008 285);
+  --surface-raised: oklch(99.4% 0.003 285);
+  --surface-sunken: oklch(95% 0.012 285);
+  --text: oklch(29% 0.03 285);
+  --text-muted: oklch(47% 0.03 285);
+  --line: oklch(90% 0.013 285);
+  --line-strong: oklch(63% 0.03 285);
+  --on-brand: oklch(98.5% 0.005 285);
   --danger: oklch(47% 0.16 28);
   --danger-bg: oklch(95% 0.025 28);
 

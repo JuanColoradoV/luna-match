@@ -8,11 +8,13 @@ import { messageOf, useSlow } from '../hooks.ts';
 import { usePatient } from './PatientContext.tsx';
 import type { MatchProps } from './TopMatch.tsx';
 
+/** Enough to choose from without a wall of buttons; the rest are one tap away. */
+const FEW = 3;
+
 type Problem = { message: string; expired: boolean };
 
 export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh }: MatchProps) {
-  const { bookings, addBooking } = usePatient();
-  const booking = bookings.find((b) => b.match_id === matchId);
+  const { addBooking } = usePatient();
   const [refreshed, setRefreshed] = useState<{ matchId: string; slots: Slot[] } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -22,6 +24,7 @@ export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh }:
   const slow = useSlow(sending);
   /** A full caseload closes this clinician for good, whatever the match. */
   const [full, setFull] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const uid = useId();
 
   const openings = refreshed?.matchId === matchId ? refreshed.slots : match.openings;
@@ -34,23 +37,13 @@ export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh }:
   }, [chosen]);
 
   const days = new Map<string, Slot[]>();
-  for (const slot of openings) {
+  for (const slot of showAll ? openings : openings.slice(0, FEW)) {
     const day = dayHeading(slot.start, timezone);
     days.set(day, [...(days.get(day) ?? []), slot]);
   }
   // Both sides of a clock change are named if the openings span one.
   const abbreviations = [...new Set(openings.map((slot) => zoneIn(slot.start, timezone, 'short')))];
   const zone = openings[0] && `${zoneIn(openings[0].start, timezone, 'longGeneric')} (${abbreviations.join(', ')})`;
-
-  if (booking) {
-    return (
-      <p className="no-openings">
-        {booking.clinician_id === match.clinician_id
-          ? 'Booked. Your confirmation is above your matches.'
-          : `You already booked ${booking.clinician_name}. Change a preference to get new matches.`}
-      </p>
-    );
-  }
 
   if (scheduleStatus === 'unavailable') return null;
 
@@ -102,7 +95,7 @@ export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh }:
       ) : (
         <fieldset disabled={sending}>
           <legend>
-            <span className="slots-title">Pick a time to book</span> <span className="slots-zone">{zone}</span>
+            <span className="slots-title">Pick a time</span> <span className="slots-zone">{zone}</span>
             <span className="sr-only"> with {match.full_name}</span>
           </legend>
           <div className="days">
@@ -135,6 +128,11 @@ export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh }:
               </div>
             ))}
           </div>
+          {!showAll && openings.length > FEW && (
+            <button type="button" className="button button-quiet more-times" onClick={() => setShowAll(true)}>
+              More times
+            </button>
+          )}
         </fieldset>
       )}
 

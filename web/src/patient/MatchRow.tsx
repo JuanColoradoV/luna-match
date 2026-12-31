@@ -1,63 +1,66 @@
 import { ChevronDown } from 'lucide-react';
 import { useId, useState } from 'react';
+import type { MatchedClinician, ScheduleStatus } from '../../../shared/types.ts';
 import { MoonScore } from '../components/MoonScore.tsx';
+import { dayIn } from '../format.ts';
 import { Booking } from './Booking.tsx';
+import { Details } from './Details.tsx';
 import { Identity } from './Identity.tsx';
-import { usePatient } from './PatientContext.tsx';
-import { MatchFacts, Overlaps } from './MatchFacts.tsx';
 import type { MatchProps } from './TopMatch.tsx';
 
-export function MatchRow({ match, matchId, timezone, scheduleStatus, onRefresh, selfPay }: MatchProps) {
+const HOUR_MS = 60 * 60 * 1000;
+
+const availability = (match: MatchedClinician, status: ScheduleStatus, timeZone: string): string => {
+  if (status === 'unavailable') return 'Availability not confirmed';
+  const wait = match.next_opening === null ? 0 : Date.parse(match.next_opening) - Date.now();
+  if (match.next_opening !== null && wait > 0) {
+    if (wait <= HOUR_MS) return 'Available within the hour';
+    if (dayIn(match.next_opening, timeZone) === dayIn(new Date().toISOString(), timeZone)) return 'Available today';
+  }
+  return match.available ? 'Available within 3 days' : 'Not available within 3 days';
+};
+
+interface MatchRowProps extends MatchProps {
+  /** Only where the group heading does not already say it. */
+  showNetwork: boolean;
+}
+
+export function MatchRow({ match, matchId, timezone, scheduleStatus, onRefresh, showNetwork }: MatchRowProps) {
   const [open, setOpen] = useState(false);
-  const { bookings } = usePatient();
-  const bookable = scheduleStatus !== 'unavailable' && !bookings.some((b) => b.match_id === matchId);
   const uid = useId();
 
   return (
     <li className="match-row">
-      <div className="match-row-head">
-        <span className="match-rank">
-          <span className="sr-only">Rank </span>
-          {match.rank}
-        </span>
-        <div className="match-row-identity">
-          <h4 id={`${uid}-name`}>{match.full_name}</h4>
-          <Identity match={match} />
-        </div>
-        <MoonScore score={match.score} size={40} />
+      <MoonScore score={match.score} size={40} />
+      <div className="match-row-identity">
+        <h3 id={`${uid}-name`}>{match.full_name}</h3>
+        <Identity match={match} />
+        <p className="match-row-when">
+          {availability(match, scheduleStatus, timezone)}
+          {showNetwork && (match.in_network ? ' · In network' : ' · Not in network')}
+        </p>
       </div>
-      <div className="match-row-body">
-        <MatchFacts match={match} scheduleStatus={scheduleStatus} timeZone={timezone} selfPay={selfPay} />
+      <button
+        type="button"
+        className="button button-secondary disclosure"
+        aria-expanded={open}
+        aria-controls={`${uid}-more`}
+        aria-describedby={`${uid}-name`}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? 'Close' : scheduleStatus === 'unavailable' ? 'See profile' : 'See times'}
+        <ChevronDown size={18} aria-hidden="true" />
+      </button>
+      <div id={`${uid}-more`} className="match-row-more" hidden={!open}>
         <p>{match.explanation}</p>
-        <Overlaps items={match.overlapping_attributes} />
-        <button
-          type="button"
-          className="button button-secondary disclosure"
-          aria-expanded={open}
-          aria-controls={`${uid}-more`}
-          aria-describedby={`${uid}-name`}
-          onClick={() => setOpen(!open)}
-        >
-          {bookable
-            ? open
-              ? 'Hide times'
-              : 'See times and book'
-            : open
-              ? 'Hide their profile'
-              : 'Read their profile'}
-          <ChevronDown size={18} aria-hidden="true" />
-        </button>
-        <div id={`${uid}-more`} className="match-row-more" hidden={!open}>
-          <Booking
-            match={match}
-            matchId={matchId}
-            timezone={timezone}
-            scheduleStatus={scheduleStatus}
-            onRefresh={onRefresh}
-            selfPay={selfPay}
-          />
-          <p>{match.bio}</p>
-        </div>
+        <Booking
+          match={match}
+          matchId={matchId}
+          timezone={timezone}
+          scheduleStatus={scheduleStatus}
+          onRefresh={onRefresh}
+        />
+        <Details match={match} />
       </div>
     </li>
   );

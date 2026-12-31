@@ -65,7 +65,7 @@ p {
 }
 
 a {
-  color: var(--green-700);
+  color: var(--brand-700);
   text-underline-offset: 0.2em;
 }
 
@@ -74,7 +74,7 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--green-700);
+  outline: 3px solid var(--brand-700);
   outline-offset: 2px;
 }
 
@@ -113,12 +113,8 @@ a {
 }
 
 .site-header {
-  background: var(--green-700);
-  color: var(--on-green);
-}
-
-.site-header :focus-visible {
-  outline-color: var(--on-green);
+  background: var(--surface-raised);
+  color: var(--brand-900);
 }
 
 .site-header-inner,
@@ -162,14 +158,47 @@ a {
   text-decoration: none;
 }
 
-.wordmark .moon-night {
-  fill: var(--green-900);
+.crisis-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.crisis-link strong,
+.crisis-lines strong {
+  color: var(--brand-700);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .crisis-long {
+    display: none;
+  }
+}
+
+.crisis-lines {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-6);
+  margin-bottom: var(--space-4);
+}
+
+.crisis-lines a {
+  align-content: center;
+  min-height: 2.75rem;
+  color: var(--text);
+  text-decoration: none;
 }
 
 .header-link {
   margin-left: auto;
   font-size: var(--text-sm);
-  color: var(--on-green-muted);
+  color: var(--brand-700);
 }
 
 .internal-label {
@@ -177,7 +206,7 @@ a {
   width: 100%;
   font-size: var(--text-xs);
   font-weight: 600;
-  color: var(--on-green);
+  color: var(--brand-900);
 }
 
 @media (min-width: 640px) {
@@ -185,7 +214,7 @@ a {
     order: 0;
     width: auto;
     padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--on-green-muted);
+    border: 1px solid var(--brand-700);
     border-radius: 2rem;
   }
 }

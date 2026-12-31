@@ -37,7 +37,7 @@ A woman looking for therapy or medication support needs to know quickly that som
 | | |
 |---|---|
 | Options | Let the score decide; exclude non-specialists; rank them last with a clear label |
-| Choice | For therapy, someone who covers none of the requested needs is capped at 50 and listed last, under "Does not list the help you asked for" |
+| Choice | For therapy, someone who covers none of the requested needs is capped at 50 and listed last, under "Other clinicians", with a note that they do not list the help asked for |
 | Why | Neither a slot today nor an insurance contract makes someone a trauma specialist. Excluding them would leave some patients with nothing |
 | Trade-off | A blunt rule: covering one of several needs counts as fit. When only out-of-network clinicians fit, the patient sees a paid option first, and is told so |
 | Would change our mind | Clinical leadership defining which needs require a specialist (then those become hard constraints) |
@@ -75,6 +75,16 @@ The brief asks for both.
 | Would change our mind | Drop-off after "try one more session" being higher than after switching |
 
 The prototype returns this decision but does not yet enforce it or notify anyone.
+
+### g) One question at a time, details on request
+
+| | |
+|---|---|
+| Options | One long form with results beside it; a short stepped intake with a single recommendation |
+| Choice | Three short steps, then one recommended clinician and quiet alternatives. Full reasons open on tap, and a booking leaves only its confirmation on screen |
+| Why | People arrive tired or anxious. An earlier version showed everything at once and felt overwhelming |
+| Trade-off | Two more taps before results, and details are one tap further away |
+| Would change our mind | Drop-off between steps, or patients opening every profile before choosing |
 
 ## Success metrics
 
@@ -122,7 +132,7 @@ Roll back to the current process if, against the shadow baseline (thresholds are
 
 | Risk | Mitigation |
 |---|---|
-| A patient in crisis waits on a matching form | Crisis numbers on intake; care navigation owner and response time before launch |
+| A patient in crisis waits on a matching form | Crisis numbers on every patient page; care navigation owner and response time before launch |
 | Stale licence, insurance or capacity data | Named system of record, sync checks, never relax licensure |
 | Bias in who gets seen first | Equity cuts, exposure monitoring, clinical review of weight changes |
 | Health data exposure | Access control on Ops, BAAs, minimum data, security review before real data |

@@ -1,18 +1,28 @@
-/** Shown on every patient page. Each phrase is its own block link, so tap targets never overlap. */
-export function CrisisLine() {
+/** Always in the header of patient pages, small enough not to alarm anyone who does not need it. */
+export function CrisisLink() {
   return (
-    <aside className="crisis" aria-label="Crisis support">
-      <div className="crisis-inner">
-        <a href="tel:988">
-          In crisis? Call or text <strong>988</strong>.
-        </a>
-        <a href="tel:911">
-          In immediate danger, call <strong>911</strong>.
-        </a>
-        <a href="tel:+18338526262" className="crisis-maternal">
-          Pregnant or postpartum: National Maternal Mental Health Hotline, <strong>1-833-852-6262</strong>, call or text.
-        </a>
-      </div>
-    </aside>
+    <a className="crisis-link" href="tel:988">
+      <span>
+        In crisis? <span className="crisis-long">Call or text </span>
+        <strong>988</strong>
+      </span>
+    </a>
+  );
+}
+
+/** Every support line, in the footer of patient pages. */
+export function CrisisLines() {
+  return (
+    <section className="crisis-lines" aria-label="Urgent help">
+      <a href="tel:988">
+        Crisis support, call or text <strong>988</strong>
+      </a>
+      <a href="tel:911">
+        Immediate danger, call <strong>911</strong>
+      </a>
+      <a href="tel:+18338526262">
+        Pregnant or postpartum, call or text <strong>1-833-852-6262</strong>
+      </a>
+    </section>
   );
 }

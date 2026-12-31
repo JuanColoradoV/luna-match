@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ApiFailure } from './api.ts';
 
 export const messageOf = (error: unknown): string =>
@@ -50,16 +50,4 @@ export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>): Loadable<
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
   return { ...state, reload };
-}
-
-export function useMediaQuery(query: string): boolean {
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      const list = window.matchMedia(query);
-      list.addEventListener('change', onChange);
-      return () => list.removeEventListener('change', onChange);
-    },
-    [query],
-  );
-  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches);
 }

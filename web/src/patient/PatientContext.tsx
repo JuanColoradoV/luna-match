@@ -65,7 +65,9 @@ export function PatientProvider({ children }: { children: ReactNode }) {
 
   const excludeClinician = useCallback((id: string, name: string) => {
     setIntake((current) =>
-      current.excluded.some((c) => c.id === id) ? current : { ...current, excluded: [...current.excluded, { id, name }] },
+      current.excluded.some((c) => c.id === id)
+        ? current
+        : { ...current, excluded: [...current.excluded, { id, name }] },
     );
   }, []);
 

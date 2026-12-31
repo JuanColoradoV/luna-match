@@ -39,17 +39,20 @@ export function answer<K extends keyof IntakeState>(intake: IntakeState, key: K,
 
 export type IntakeErrors = Partial<Record<keyof IntakeState, string>>;
 
-/** Required fields, in the order they appear on the page. */
+export type IntakeStep = 1 | 2 | 3;
+
+/** Required fields with their step, in the order they appear. */
 const REQUIRED = [
-  ['appointment_type', 'Choose therapy or medication support.'],
-  ['state', 'Choose the state you are in.'],
-  ['insurance_provider', 'Choose your insurance, or paying without insurance.'],
+  [1, 'appointment_type', 'Choose therapy or medication support.'],
+  [2, 'state', 'Choose the state you are in.'],
+  [2, 'insurance_provider', 'Choose your insurance, or paying without insurance.'],
 ] as const;
 
-export function validate(intake: IntakeState): IntakeErrors {
+/** Checks one step, or everything when no step is given. */
+export function validate(intake: IntakeState, step?: IntakeStep): IntakeErrors {
   const errors: IntakeErrors = {};
-  for (const [field, message] of REQUIRED) {
-    if (!intake[field]) errors[field] = message;
+  for (const [at, field, message] of REQUIRED) {
+    if ((!step || at === step) && !intake[field]) errors[field] = message;
   }
   return errors;
 }

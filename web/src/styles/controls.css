@@ -24,41 +24,41 @@
 }
 
 .button-primary {
-  background: var(--green-700);
-  color: var(--on-green);
+  background: var(--brand-700);
+  color: var(--on-brand);
 }
 
 @media (hover: hover) {
   .button-primary:hover:not(:disabled) {
-    background: var(--green-800);
+    background: var(--brand-800);
   }
 }
 
 .button-primary:active:not(:disabled) {
-  background: var(--green-900);
+  background: var(--brand-900);
 }
 
 .button-secondary {
   border-color: var(--line-strong);
   background: var(--surface-raised);
-  color: var(--green-800);
+  color: var(--brand-800);
 }
 
 .button-quiet {
   background: transparent;
-  color: var(--green-700);
+  color: var(--brand-700);
 }
 
 @media (hover: hover) {
   .button-secondary:hover:not(:disabled),
   .button-quiet:hover:not(:disabled) {
-    background: var(--green-100);
+    background: var(--brand-100);
   }
 }
 
 .button-secondary:active:not(:disabled),
 .button-quiet:active:not(:disabled) {
-  background: var(--green-200);
+  background: var(--brand-200);
 }
 
 .button-wide {
@@ -148,7 +148,7 @@ select {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-raised)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2331554d' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235d5791' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
     no-repeat right var(--space-3) center;
   color: var(--text);
   font: inherit;
@@ -157,7 +157,7 @@ select {
 
 @media (hover: hover) {
   select:hover {
-    border-color: var(--green-700);
+    border-color: var(--brand-700);
   }
 }
 
@@ -246,24 +246,24 @@ select[aria-invalid='true'] {
 @media (hover: hover) {
   .choice input:hover + .choice-face,
   .slot input:hover:not(:disabled) + .slot-face {
-    border-color: var(--green-700);
+    border-color: var(--brand-700);
   }
 }
 
 .choice input:active + .choice-face,
 .slot input:active + .slot-face {
-  background: var(--green-200);
+  background: var(--brand-200);
 }
 
 .choice input:checked + .choice-face {
-  border-color: var(--green-700);
-  background: var(--green-100);
+  border-color: var(--brand-700);
+  background: var(--brand-100);
 }
 
 .choice input:checked + .choice-face .choice-mark {
-  border-color: var(--green-700);
-  background: var(--green-700);
-  color: var(--on-green);
+  border-color: var(--brand-700);
+  background: var(--brand-700);
+  color: var(--on-brand);
 }
 
 .choice-radio input:checked + .choice-face .choice-mark {
@@ -277,7 +277,7 @@ select[aria-invalid='true'] {
 
 .choice input:focus-visible + .choice-face,
 .slot input:focus-visible + .slot-face {
-  outline: 3px solid var(--green-700);
+  outline: 3px solid var(--brand-700);
   outline-offset: 2px;
 }
 
@@ -308,18 +308,18 @@ select[aria-invalid='true'] {
 }
 
 .chips input:checked + .choice-face {
-  box-shadow: inset 0 0 0 1px var(--green-700);
-  background: var(--green-100);
+  box-shadow: inset 0 0 0 1px var(--brand-700);
+  background: var(--brand-100);
   font-weight: 600;
 }
 
-.chips input:checked + .choice-face .choice-mark {
+.chips .choice:not(.choice-radio) input:checked + .choice-face .choice-mark {
   display: grid;
   width: auto;
   height: auto;
   border: 0;
   background: transparent;
-  color: var(--green-700);
+  color: var(--brand-700);
 }
 
 .segmented,
@@ -368,14 +368,14 @@ select[aria-invalid='true'] {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  background: var(--green-100);
+  background: var(--brand-100);
   font-size: var(--text-sm);
 }
 
 .notice svg {
   flex: none;
   margin-top: 0.1em;
-  color: var(--green-700);
+  color: var(--brand-700);
 }
 
 .error-state {
@@ -449,4 +449,16 @@ select[aria-invalid='true'] {
 .is-stale {
   opacity: 0.5;
   transition: opacity 180ms var(--ease);
+}
+
+button.text-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-700);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
 }

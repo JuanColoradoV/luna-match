@@ -3,7 +3,7 @@ import { CLINICAL_NEEDS, GENDERS, INSURERS, LANGUAGES, SELF_PAY, STATES, TIME_SL
 import type { AppointmentType, Urgency } from '../../../shared/types.ts';
 import { Choice } from '../components/Choice.tsx';
 import { FieldError } from '../components/Feedback.tsx';
-import { answer, validate, type IntakeErrors, type IntakeState } from './intake.ts';
+import { answer, validate, type IntakeErrors, type IntakeState, type IntakeStep } from './intake.ts';
 
 const CARE_TYPES: { value: AppointmentType; label: string; hint: string }[] = [
   { value: 'therapy', label: 'Therapy', hint: 'Talk with a therapist' },
@@ -18,9 +18,10 @@ const URGENCY: { value: Urgency; label: string }[] = [
 interface IntakeFormProps {
   value: IntakeState;
   onChange: (value: IntakeState) => void;
-  /** Omit to update live, with no submit button. */
-  onSubmit?: () => void;
-  submitLabel?: string;
+  /** Show one step only. Omit to show every question, for changing answers later. */
+  step?: IntakeStep;
+  onSubmit: () => void;
+  submitLabel: string;
   busy?: boolean;
   serverErrors?: Record<string, string>;
 }
@@ -28,13 +29,12 @@ interface IntakeFormProps {
 const toggle = <T,>(list: T[], item: T): T[] =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 
-export function IntakeForm({ value, onChange, onSubmit, submitLabel, busy, serverErrors = {} }: IntakeFormProps) {
+export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy, serverErrors = {} }: IntakeFormProps) {
   const [errors, setErrors] = useState<IntakeErrors>({});
   const formRef = useRef<HTMLFormElement>(null);
   const uid = useId();
-  const live = !onSubmit;
-  // Beside the results the form sits under "Your preferences", one heading level down.
-  const SectionTitle = live ? 'h3' : 'h2';
+  const shows = (candidate: IntakeStep) => !step || step === candidate;
+  const optional = !step && <span className="optional">(optional)</span>;
 
   const set = <K extends keyof IntakeState>(key: K, next: IntakeState[K]) => {
     onChange(answer(value, key, next));
@@ -47,8 +47,7 @@ export function IntakeForm({ value, onChange, onSubmit, submitLabel, busy, serve
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!onSubmit) return;
-    const found = validate(value);
+    const found = validate(value, step);
     setErrors(found);
     const first = Object.keys(found)[0];
     if (first) {
@@ -60,60 +59,60 @@ export function IntakeForm({ value, onChange, onSubmit, submitLabel, busy, serve
 
   return (
     <form ref={formRef} className="intake" onSubmit={submit} noValidate>
-      <div className="intake-section">
-        <SectionTitle>Your care</SectionTitle>
-        <fieldset className="field">
-          <legend>What kind of care are you looking for?</legend>
-          <div className="choice-pair care-types">
-            {CARE_TYPES.map((option) => (
-              <Choice
-                key={option.value}
-                type="radio"
-                name={`${uid}-appointment_type`}
-                value={option.value}
-                label={option.label}
-                hint={option.hint}
-                checked={value.appointment_type === option.value}
-                onChange={() => set('appointment_type', option.value)}
-                describedBy={describe('appointment_type')}
-                invalid={!!errorFor('appointment_type')}
-              />
-            ))}
-          </div>
-          <FieldError id={errorId('appointment_type')} message={errorFor('appointment_type')} />
-        </fieldset>
-
-        {value.appointment_type !== 'medication' && (
+      {shows(1) && (
+        <>
           <fieldset className="field">
-            <legend>
-              What would you like help with? <span className="optional">(optional)</span>
-            </legend>
-            <div className="chips">
-              {CLINICAL_NEEDS.map((need) => (
+            <legend className={step && 'sr-only'}>What kind of care are you looking for?</legend>
+            <div className="choice-pair care-types">
+              {CARE_TYPES.map((option) => (
                 <Choice
-                  key={need.value}
-                  type="checkbox"
-                  name={`${uid}-clinical_needs`}
-                  value={need.value}
-                  label={need.label}
-                  checked={value.clinical_needs.includes(need.value)}
-                  onChange={() => set('clinical_needs', toggle(value.clinical_needs, need.value))}
+                  key={option.value}
+                  type="radio"
+                  name={`${uid}-appointment_type`}
+                  value={option.value}
+                  label={option.label}
+                  hint={option.hint}
+                  checked={value.appointment_type === option.value}
+                  onChange={() => set('appointment_type', option.value)}
+                  describedBy={describe('appointment_type')}
+                  invalid={!!errorFor('appointment_type')}
                 />
               ))}
             </div>
+            <FieldError id={errorId('appointment_type')} message={errorFor('appointment_type')} />
           </fieldset>
-        )}
-      </div>
 
-      <div className="intake-section">
-        <SectionTitle>Practical details</SectionTitle>
+          {value.appointment_type === 'therapy' && (
+            <fieldset className="field">
+              <legend>
+                What would you like help with? <span className="optional">(optional)</span>
+              </legend>
+              <div className="chips">
+                {CLINICAL_NEEDS.map((need) => (
+                  <Choice
+                    key={need.value}
+                    type="checkbox"
+                    name={`${uid}-clinical_needs`}
+                    value={need.value}
+                    label={need.label}
+                    checked={value.clinical_needs.includes(need.value)}
+                    onChange={() => set('clinical_needs', toggle(value.clinical_needs, need.value))}
+                  />
+                ))}
+              </div>
+            </fieldset>
+          )}
+        </>
+      )}
+
+      {shows(2) && (
         <div className="field-grid">
           <SelectField
             label="State you are in"
             name={`${uid}-state`}
             value={value.state}
             onChange={(next) => set('state', next)}
-            placeholder={live ? undefined : 'Choose a state'}
+            placeholder="Choose a state"
             options={STATES}
             error={errorFor('state')}
             errorId={errorId('state')}
@@ -123,81 +122,77 @@ export function IntakeForm({ value, onChange, onSubmit, submitLabel, busy, serve
             name={`${uid}-insurance_provider`}
             value={value.insurance_provider}
             onChange={(next) => set('insurance_provider', next)}
-            placeholder={live ? undefined : 'Choose your insurance'}
+            placeholder="Choose your insurance"
             options={[...INSURERS, SELF_PAY]}
             error={errorFor('insurance_provider')}
             errorId={errorId('insurance_provider')}
           />
-          <SelectField
-            label="Language for sessions"
-            optional
-            name={`${uid}-language`}
-            value={value.language}
-            onChange={(next) => set('language', next)}
-            options={LANGUAGES}
-            error={errorFor('language')}
-            errorId={errorId('language')}
-          />
-          <SelectField
-            label="Clinician gender"
-            optional
-            name={`${uid}-gender_preference`}
-            value={value.gender_preference}
-            onChange={(next) => set('gender_preference', GENDERS.find((g) => g.value === next)?.value ?? '')}
-            options={[{ value: '', label: 'No preference' }, ...GENDERS]}
-            error={errorFor('gender_preference')}
-            errorId={errorId('gender_preference')}
-          />
         </div>
-      </div>
-
-      <div className="intake-section">
-        <SectionTitle>Timing</SectionTitle>
-        <fieldset className="field">
-          <legend>
-            When do you prefer to meet? <span className="optional">(optional)</span>
-          </legend>
-          <div className="choice-pair">
-            {TIME_SLOTS.map((slot) => (
-              <Choice
-                key={slot.value}
-                type="checkbox"
-                name={`${uid}-preferred_time_slots`}
-                value={slot.value}
-                label={slot.label}
-                hint={slot.hint}
-                checked={value.preferred_time_slots.includes(slot.value)}
-                onChange={() => set('preferred_time_slots', toggle(value.preferred_time_slots, slot.value))}
-              />
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset className="field">
-          <legend>
-            How soon would you like to start? <span className="optional">(optional)</span>
-          </legend>
-          <div className="choice-pair">
-            {URGENCY.map((option) => (
-              <Choice
-                key={option.value}
-                type="radio"
-                name={`${uid}-urgency_level`}
-                value={option.value}
-                label={option.label}
-                checked={value.urgency_level === option.value}
-                onChange={() => set('urgency_level', option.value)}
-              />
-            ))}
-          </div>
-        </fieldset>
-      </div>
-
-      {onSubmit && (
-        <button type="submit" className="button button-primary button-wide" disabled={busy}>
-          {busy ? 'Finding matches…' : (submitLabel ?? 'Show my matches')}
-        </button>
       )}
+
+      {shows(3) && (
+        <>
+          <div className="field-grid">
+            <SelectField
+              label="Language for sessions"
+              optional={!step}
+              name={`${uid}-language`}
+              value={value.language}
+              onChange={(next) => set('language', next)}
+              options={LANGUAGES}
+              error={errorFor('language')}
+              errorId={errorId('language')}
+            />
+            <SelectField
+              label="Clinician gender"
+              optional={!step}
+              name={`${uid}-gender_preference`}
+              value={value.gender_preference}
+              onChange={(next) => set('gender_preference', GENDERS.find((g) => g.value === next)?.value ?? '')}
+              options={[{ value: '', label: 'No preference' }, ...GENDERS]}
+              error={errorFor('gender_preference')}
+              errorId={errorId('gender_preference')}
+            />
+          </div>
+          <fieldset className="field">
+            <legend>When do you prefer to meet? {optional}</legend>
+            <div className="chips">
+              {TIME_SLOTS.map((slot) => (
+                <Choice
+                  key={slot.value}
+                  type="checkbox"
+                  name={`${uid}-preferred_time_slots`}
+                  value={slot.value}
+                  label={slot.label}
+                  checked={value.preferred_time_slots.includes(slot.value)}
+                  onChange={() => set('preferred_time_slots', toggle(value.preferred_time_slots, slot.value))}
+                />
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="field">
+            <legend>How soon would you like to start? {optional}</legend>
+            <div className="chips">
+              {URGENCY.map((option) => (
+                <Choice
+                  key={option.value}
+                  type="radio"
+                  name={`${uid}-urgency_level`}
+                  value={option.value}
+                  label={option.label}
+                  checked={value.urgency_level === option.value}
+                  onChange={() => set('urgency_level', option.value)}
+                />
+              ))}
+            </div>
+          </fieldset>
+        </>
+      )}
+
+      <button type="submit" className="button button-primary button-wide" disabled={busy}>
+        {busy ? 'Finding matches…' : submitLabel}
+      </button>
     </form>
   );
 }
@@ -214,7 +209,17 @@ interface SelectFieldProps {
   errorId: string;
 }
 
-function SelectField({ label, name, value, onChange, options, placeholder, optional, error, errorId }: SelectFieldProps) {
+function SelectField({
+  label,
+  name,
+  value,
+  onChange,
+  options,
+  placeholder,
+  optional,
+  error,
+  errorId,
+}: SelectFieldProps) {
   return (
     <div className="field">
       <label htmlFor={name}>

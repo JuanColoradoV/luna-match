@@ -1,17 +1,22 @@
-import { SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { GENDERS, INSURERS, LANGUAGES, SELF_PAY, STATES, labelOf } from '../../../shared/options.ts';
 import type { MatchRequest, RelaxedPreference } from '../../../shared/types.ts';
 import { ErrorState, Skeleton, SlowServerNote } from '../components/Feedback.tsx';
 import { plural } from '../format.ts';
-import { useMediaQuery, useSlow } from '../hooks.ts';
+import { useSlow } from '../hooks.ts';
 import { Appointments } from './Appointments.tsx';
 import { IntakeForm } from './IntakeForm.tsx';
-import { toRequest, type IntakeState } from './intake.ts';
+import { toRequest, type IntakeState, type IntakeStep } from './intake.ts';
 import { usePatient } from './PatientContext.tsx';
 import { Results } from './Results.tsx';
 
-const DEBOUNCE_MS = 450;
+const STEPS: Record<IntakeStep, { title: string; lede?: string }> = {
+  1: { title: 'What kind of care are you looking for?' },
+  2: { title: 'Where are you, and how will you pay?', lede: 'We only show clinicians licensed in your state.' },
+  3: { title: 'Anything else that matters to you?', lede: 'All optional. Skip anything you like.' },
+};
 
 const summarize = (request: MatchRequest): string =>
   [
@@ -25,10 +30,11 @@ const summarize = (request: MatchRequest): string =>
     .join(' · ');
 
 export function PatientPage() {
-  const { intake, setIntake, matches, loading, error, fieldErrors, runMatch } = usePatient();
-  const wide = useMediaQuery('(min-width: 960px)');
+  const { intake, setIntake, matches, loading, error, fieldErrors, runMatch, bookings } = usePatient();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [submitted, setSubmitted] = useState(matches !== null);
-  /** Phone-only edit in progress. Nothing reaches the preferences until the patient updates. */
+  /** Answers being changed from the results. Nothing is applied until the patient updates. */
   const [draft, setDraft] = useState<IntakeState | null>(null);
   const slow = useSlow(loading);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -37,9 +43,15 @@ export function PatientPage() {
 
   const request = toRequest(intake);
   const requestKey = request ? JSON.stringify(request) : '';
-  const editing = !wide && draft !== null;
-  const showForm = !submitted || editing;
+  const editing = draft !== null;
+  // The step lives in the URL so the browser's back button works. It never skips required answers.
+  const asked = Number(params.get('step'));
+  const reachable = !intake.appointment_type ? 1 : request ? 3 : 2;
+  const step = Math.min(Math.max(asked || 1, 1), reachable) as IntakeStep;
+  const showForm = !submitted || editing || asked > 0;
   /** True whenever the results on screen were not produced by the preferences on screen. */
+  /** Once a time is booked from these results, the confirmation replaces them. */
+  const booked = !!matches && !loading && bookings.some((b) => b.match_id === matches.response.match_id);
   const stale = loading || error !== null || !matches || requestKey !== JSON.stringify(matches.request);
 
   const run = (next: MatchRequest) => {
@@ -65,28 +77,32 @@ export function PatientPage() {
     setSubmitted(true);
     setDraft(null);
     focusResults.current = true;
+    if (asked) navigate('/');
     apply(draft ?? intake);
   };
+
+  const goTo = (next: number) => navigate(`/?step=${next}`);
 
   const closeEdit = () => {
     setDraft(null);
     focusResults.current = true;
   };
 
-  // The wide layout edits the preferences in place, so a half-finished phone draft is dropped.
+  // Answers can change without a submit: undoing an exclusion, or going back and then forward again.
   useEffect(() => {
-    if (wide) setDraft(null);
-  }, [wide]);
+    if (showForm || !requestKey || requestKey === lastSent.current) return;
+    lastSent.current = requestKey;
+    runMatch(JSON.parse(requestKey) as MatchRequest);
+  }, [requestKey, showForm, runMatch]);
 
-  // Preferences changed beside the results re-match after a pause, even if the window then narrows.
+  // Each step is a new screen, so focus and scroll start at its question.
+  const shownStep = useRef(step);
   useEffect(() => {
-    if (!submitted || !requestKey || requestKey === lastSent.current) return;
-    const timer = window.setTimeout(() => {
-      lastSent.current = requestKey;
-      runMatch(JSON.parse(requestKey) as MatchRequest);
-    }, DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
-  }, [requestKey, submitted, runMatch]);
+    if (!showForm || shownStep.current === step) return;
+    shownStep.current = step;
+    window.scrollTo(0, 0);
+    headingRef.current?.focus({ preventScroll: true });
+  }, [step, showForm]);
 
   useEffect(() => {
     if (!showForm && focusResults.current) {
@@ -124,64 +140,88 @@ export function PatientPage() {
     </div>
   ));
 
-  if (showForm) {
+  if (editing) {
     return (
       <div className="intake-page">
-        <div className="intake-main">
-          <h1 ref={headingRef} tabIndex={-1}>
-            Find a clinician who fits
-          </h1>
-          <p className="lede">
-            Clinicians licensed in your state, with the reasons for each match. Only care type, state and insurance are
-            required.
-          </p>
-          <p className="fiction-note">Clinicians are fictional. Please do not enter real health information.</p>
-          {excludedNotes}
-          <IntakeForm
-            value={draft ?? intake}
-            onChange={draft ? setDraft : setIntake}
-            onSubmit={submit}
-            submitLabel={editing ? 'Update matches' : undefined}
-            serverErrors={fieldErrors}
-          />
-          {editing && (
-            <button type="button" className="button button-quiet button-wide" onClick={closeEdit}>
-              Back to matches without changes
+        <h1 ref={headingRef} tabIndex={-1}>
+          Change your answers
+        </h1>
+        <IntakeForm
+          value={draft}
+          onChange={setDraft}
+          onSubmit={submit}
+          submitLabel="Update matches"
+          serverErrors={fieldErrors}
+        />
+        <button type="button" className="button button-quiet button-wide" onClick={closeEdit}>
+          Back to matches without changes
+        </button>
+      </div>
+    );
+  }
+
+  if (showForm) {
+    const { title, lede } = STEPS[step];
+    return (
+      <div className="intake-page">
+        <div className="step-bar">
+          {step > 1 && (
+            <button type="button" className="button button-quiet" onClick={() => goTo(step - 1)}>
+              <ArrowLeft size={18} aria-hidden="true" />
+              Back
             </button>
           )}
+          <p>Step {step} of 3</p>
         </div>
+        <div className="step-head">
+          <h1 ref={headingRef} tabIndex={-1}>
+            {title}
+          </h1>
+          {lede && <p className="lede">{lede}</p>}
+        </div>
+        {excludedNotes}
+        <IntakeForm
+          key={step}
+          step={step}
+          value={intake}
+          onChange={setIntake}
+          onSubmit={step === 3 ? submit : () => goTo(step + 1)}
+          submitLabel={step === 3 ? 'Show my matches' : 'Continue'}
+          serverErrors={fieldErrors}
+        />
+        {step === 1 && (
+          <p className="meta">This is a demo with fictional clinicians. Please do not enter real health information.</p>
+        )}
       </div>
     );
   }
 
   return (
     <div className="results-page">
-      <h1>Find a clinician who fits</h1>
-      {wide ? (
-        <aside className="preferences" aria-labelledby="preferences-title">
-          <h2 id="preferences-title">Your preferences</h2>
-          <p className="preferences-hint">Change anything and your matches update.</p>
-          <IntakeForm value={intake} onChange={setIntake} serverErrors={fieldErrors} />
-        </aside>
-      ) : (
-        <div className="summary-bar">
-          <p>{request && summarize(request)}</p>
-          <button type="button" className="button button-secondary" onClick={() => setDraft(intake)}>
-            <SlidersHorizontal size={18} aria-hidden="true" />
-            Edit
-          </button>
-        </div>
-      )}
-
       <section className="results" aria-labelledby="results-title" aria-busy={loading}>
         <p className="sr-only" role="status">
           {announcement}
         </p>
-        <h2 id="results-title" ref={headingRef} tabIndex={-1}>
-          Your matches
-        </h2>
+        <div className="results-head">
+          <h1 id="results-title" ref={headingRef} tabIndex={-1}>
+            {booked ? 'Your time is booked' : 'Your matches'}
+          </h1>
+          {!booked && (
+            <p>
+              {request && summarize(request)}{' '}
+              <button type="button" className="text-link" onClick={() => setDraft(intake)}>
+                Change answers
+              </button>
+            </p>
+          )}
+        </div>
         <SlowServerNote show={slow} />
-        <Appointments />
+        <Appointments titled={!booked} />
+        {booked && (
+          <button type="button" className="button button-quiet disclosure" onClick={() => setDraft(intake)}>
+            Look for another clinician
+          </button>
+        )}
         {error && request && (
           <ErrorState
             message={matches ? `${error} The results below are out of date.` : error}
@@ -191,7 +231,7 @@ export function PatientPage() {
         )}
         {loading && !matches && <Skeleton label="Finding matches" />}
         {excludedNotes}
-        {matches && (
+        {matches && !booked && (
           <div className={stale ? 'results-body is-stale' : 'results-body'} inert={stale}>
             <Results matches={matches} onRefresh={() => run(matches.request)} onRelax={relax} />
           </div>

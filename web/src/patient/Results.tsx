@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { CLINICAL_NEEDS, LANGUAGES, STATES, labelOf } from '../../../shared/options.ts';
 import type { MatchedClinician, MatchRequest, RelaxedPreference } from '../../../shared/types.ts';
 import { Notice } from '../components/Feedback.tsx';
-import { inSentence, listOf, plural } from '../format.ts';
+import { inSentence, listOf } from '../format.ts';
 import { MatchRow } from './MatchRow.tsx';
 import type { Matches } from './PatientContext.tsx';
 import { TopMatch } from './TopMatch.tsx';
@@ -30,7 +30,6 @@ const widened = (relax: RelaxedPreference[], request: MatchRequest): string => {
 export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
   const { response, request } = matches;
   const { results, relaxed } = response;
-  const state = labelOf(STATES, request.state);
   const scheduleDown = response.schedule_status === 'unavailable';
   const grouped = request.insurance_provider !== 'self_pay';
 
@@ -92,27 +91,21 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
     timezone: response.timezone,
     scheduleStatus: response.schedule_status,
     onRefresh,
-    selfPay: !grouped,
   };
 
   const rows = (items: MatchedClinician[]) =>
     items.length > 0 && (
       <ol className="match-list" start={items[0]?.rank}>
         {items.map((match) => (
-          <MatchRow key={match.clinician_id} match={match} {...shared} />
+          <MatchRow key={match.clinician_id} match={match} showNetwork={grouped && !match.covers_needs} {...shared} />
         ))}
       </ol>
     );
 
   return (
     <>
-      {results.length > 0 && (
-        <div className="results-intro">
-          <p className="results-count">
-            {plural(results.length, 'clinician')} licensed in {state}.
-          </p>
-          {!grouped && <p>Self-pay: LunaJoy lists {selfPayPrice(request)}.</p>}
-        </div>
+      {results.length > 0 && !grouped && (
+        <p className="results-price">Self-pay: LunaJoy lists {selfPayPrice(request)}.</p>
       )}
 
       {relaxed.length > 0 && (
@@ -159,7 +152,7 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
           <div className="group" key={group.id}>
             {headed && (
               <div className="group-head">
-                <h3>{group.title}</h3>
+                <h2>{group.title}</h2>
                 {group.note && <p>{group.note}</p>}
                 {noneCovering && group.id === 'uncovered' && <AskNavigator key={response.match_id} />}
               </div>
@@ -170,12 +163,11 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
                 match={first}
                 label={first.covers_needs ? 'Our recommendation' : 'Closest fit'}
                 gap={first.covers_needs ? null : `${first.full_name} does not list ${needs}.`}
-                heading={headed ? 'h4' : 'h3'}
                 {...shared}
               />
             )}
             {isTopGroup && (group.id === 'in' || group.id === 'all') && rest.length > 0 && (
-              <h3 className="others-title">Other good options{group.id === 'in' && ' in your network'}</h3>
+              <h2 className="others-title">Other good options{group.id === 'in' && ' in your network'}</h2>
             )}
             {rows(isTopGroup ? rest : group.items)}
           </div>
@@ -213,7 +205,7 @@ function Consent({ matches, onRelax }: { matches: Matches; onRelax: ResultsProps
 
   return (
     <div className="care-navigation">
-      <h3>Nobody in {labelOf(STATES, request.state)} meets every preference right now</h3>
+      <h2>Nobody in {labelOf(STATES, request.state)} meets every preference right now</h2>
       <p>Your preferences stay as they are unless you choose otherwise.</p>
       <div className="choices">
         {response.relaxation_options.map((option) => (
@@ -223,16 +215,15 @@ function Consent({ matches, onRelax }: { matches: Matches; onRelax: ResultsProps
             className="button button-secondary relax-choice"
             onClick={() => onRelax(option.relax)}
           >
-            <span>Include {widened(option.relax, request)}</span> <span className="relax-count">{option.count} available</span>
+            <span>Include {widened(option.relax, request)}</span>{' '}
+            <span className="relax-count">{option.count} available</span>
           </button>
         ))}
         <button type="button" className="button button-secondary" aria-pressed={kept} onClick={() => setKept(true)}>
           Keep my preferences and ask a care navigator
         </button>
       </div>
-      <p role="status">
-        {kept && NAVIGATOR_CONFIRMATION}
-      </p>
+      <p role="status">{kept && NAVIGATOR_CONFIRMATION}</p>
     </div>
   );
 }
@@ -240,7 +231,7 @@ function Consent({ matches, onRelax }: { matches: Matches; onRelax: ResultsProps
 function CareNavigation({ request }: { request: MatchRequest }) {
   return (
     <div className="care-navigation">
-      <h3>A care navigator will help</h3>
+      <h2>A care navigator will help</h2>
       <p>
         No clinician in {labelOf(STATES, request.state)} can take new patients for this kind of care with these choices.
         You can also check two things:

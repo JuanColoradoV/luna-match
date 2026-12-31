@@ -11,7 +11,7 @@ product
 Match a patient to the most relevant licensed clinician and make the reason understandable. Patients see a score and plain reasons. Operations sees weights, load, and the audit trail.
 
 ## Brand
-LunaJoy's own identity: deep green (#31554d), sun gold (#fbb117) used sparingly, Marcellus for page titles only, Sora for everything else. The logo is a moon in front of a sun.
+Calm first: a quiet twilight lavender (#5d5791) with a soft moon gold used sparingly, Marcellus for page titles only, Sora for everything else. The logo is two parts that complete one moon: a patient and the right clinician.
 Voice: warm, direct, no stigma. "Care that fits into your life."
 
 ## Signature element

@@ -6,7 +6,7 @@ A clinician matching engine for women's mental health care, built for the LunaJo
 It takes a patient's intake answers, returns a ranked list with a score and plain-language reasons, and records how each ranking was reached.
 All clinicians and schedules are fictional. Please do not enter real health information.
 
-**Live demo:** LIVE_DEMO_URL
+**Live demo:** https://luna-match.onrender.com (free hosting: the first load can take about a minute)
 
 The free host sleeps after 15 minutes without traffic. The first visit after that takes about a minute to wake it.
 
@@ -278,7 +278,7 @@ Status: **Done**, **Mocked** (works against stand-in data), **Partial**, **Futur
 | Node.js backend, React frontend | Done | Fastify and React with TypeScript |
 | Mock data in JSON or SQLite | Done | `server/data/*.json` seeded into SQLite |
 | `/docs` folder, structured code, README | Done | This repository |
-| Live demo link | Done once deployed | Top of this page |
+| Live demo link | Done | Top of this page |
 | 30-minute walkthrough | Prepared on request | |
 | Bonus: `GET /match/explain` | Done | Deterministic text templates, not a language model |
 | Bonus: React UI for intake and matching | Done | `web/` |

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { CrisisLine } from './CrisisLine.tsx';
+import { CrisisLines, CrisisLink } from './CrisisLine.tsx';
 import { LogoMark } from './Logo.tsx';
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -17,6 +17,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <LogoMark size={32} />
             <span>LunaMatch</span>
           </Link>
+          {!isOps && <CrisisLink />}
           {isOps && (
             <>
               <span className="internal-label">Internal: not visible to patients</span>
@@ -27,11 +28,11 @@ export function Layout({ children }: { children: ReactNode }) {
           )}
         </div>
       </header>
-      {!isOps && <CrisisLine />}
       <main id="main" tabIndex={-1} className="page">
         {children}
       </main>
       <footer className="site-footer">
+        {!isOps && <CrisisLines />}
         <p>Prototype built for the LunaJoy product challenge.</p>
         <nav className="footer-links" aria-label="More">
           <Link to="/switch" className="text-link">
