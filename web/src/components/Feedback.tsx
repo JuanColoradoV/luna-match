@@ -27,13 +27,19 @@ export function Skeleton({ label, rows = 3 }: { label: string; rows?: number }) 
   );
 }
 
-export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+interface ErrorStateProps {
+  message: string;
+  onRetry: () => void;
+  retryLabel?: string;
+}
+
+export function ErrorState({ message, onRetry, retryLabel = 'Try again' }: ErrorStateProps) {
   return (
     <div className="error-state" role="alert">
       <CircleAlert aria-hidden="true" />
       <p>{message}</p>
       <button type="button" className="button button-secondary" onClick={onRetry}>
-        Try again
+        {retryLabel}
       </button>
     </div>
   );

@@ -41,8 +41,8 @@ export function SimulatorTab() {
   return (
     <>
       <p className="panel-intro">
-        This is a what-if. It never changes live matching, writes no audit record and adds no clinician load. When insurance applies, in-network clinicians stay first whatever
-        the weights.
+        This is a what-if. It never changes live matching, writes no audit record and adds no clinician load. Whatever the weights, clinicians who cover a requested need stay first, then in-network
+        ones when insurance applies.
       </p>
       <div className="simulator">
         <form className="sim-controls" onSubmit={(event) => event.preventDefault()} aria-label="Simulation settings">

@@ -14,7 +14,8 @@ interface MatchFactsProps {
 
 export function MatchFacts({ match, scheduleStatus, timeZone, selfPay }: MatchFactsProps) {
   const unknown = scheduleStatus === 'unavailable';
-  const soon = !unknown && match.next_opening !== null && Date.parse(match.next_opening) - Date.now() <= HOUR_MS;
+  const wait = match.next_opening === null ? null : Date.parse(match.next_opening) - Date.now();
+  const soon = !unknown && wait !== null && wait > 0 && wait <= HOUR_MS;
   const today =
     match.next_opening !== null && dayIn(match.next_opening, timeZone) === dayIn(new Date().toISOString(), timeZone);
   const Availability = unknown ? CircleHelp : soon ? CalendarClock : match.available ? CalendarCheck : CalendarX;

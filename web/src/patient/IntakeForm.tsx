@@ -1,4 +1,3 @@
-import { Phone } from 'lucide-react';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { CLINICAL_NEEDS, GENDERS, INSURERS, LANGUAGES, SELF_PAY, STATES, TIME_SLOTS } from '../../../shared/options.ts';
 import type { AppointmentType, Urgency } from '../../../shared/types.ts';
@@ -61,7 +60,7 @@ export function IntakeForm({ value, onChange, onSubmit, submitLabel, busy, serve
     <form ref={formRef} className="intake" onSubmit={submit} noValidate>
       <fieldset className="field">
         <legend>What kind of care are you looking for?</legend>
-        <div className="choice-pair">
+        <div className="choice-pair care-types">
           {CARE_TYPES.map((option) => (
             <Choice
               key={option.value}
@@ -177,13 +176,6 @@ export function IntakeForm({ value, onChange, onSubmit, submitLabel, busy, serve
               onChange={() => set('urgency_level', option.value)}
             />
           ))}
-        </div>
-        <div className="crisis">
-          <Phone size={16} aria-hidden="true" />
-          <p>
-            In crisis? Call or text <a href="tel:988">988</a> any time. Pregnant or postpartum?{' '}
-            <a href="tel:+18338526262">1-833-852-6262</a>.
-          </p>
         </div>
       </fieldset>
 

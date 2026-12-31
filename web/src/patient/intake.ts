@@ -11,6 +11,8 @@ export interface IntakeState {
   urgency_level: Urgency;
   /** Set only by an explicit choice on the empty results screen. */
   allow_relaxing: RelaxedPreference[];
+  /** Clinicians left out for the rest of the visit, after a safety report or an approved switch. */
+  excluded: { id: string; name: string }[];
 }
 
 export const initialIntake: IntakeState = {
@@ -23,6 +25,7 @@ export const initialIntake: IntakeState = {
   preferred_time_slots: [],
   urgency_level: 'flexible',
   allow_relaxing: [],
+  excluded: [],
 };
 
 /** Consent to set a preference aside lapses when any of these answers change. */
@@ -65,5 +68,6 @@ export function toRequest(intake: IntakeState): MatchRequest | null {
     preferred_time_slots: intake.preferred_time_slots,
     urgency_level: intake.urgency_level,
     ...(intake.allow_relaxing.length > 0 && { allow_relaxing: intake.allow_relaxing }),
+    ...(intake.excluded.length > 0 && { exclude_clinician_ids: intake.excluded.map((c) => c.id) }),
   };
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { CrisisLine } from './CrisisLine.tsx';
 import { MoonPhase } from './MoonScore.tsx';
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -16,20 +17,32 @@ export function Layout({ children }: { children: ReactNode }) {
             <MoonPhase fraction={0.3} size={28} />
             <span>LunaMatch</span>
           </Link>
-          {isOps && <span className="internal-label">Internal: not visible to patients</span>}
-          <Link to={isOps ? '/' : '/ops'} className="header-link">
-            {isOps ? 'Patient view' : 'Ops view'}
-          </Link>
+          {isOps && (
+            <>
+              <span className="internal-label">Internal: not visible to patients</span>
+              <Link to="/" className="header-link">
+                Patient view
+              </Link>
+            </>
+          )}
         </div>
       </header>
+      {!isOps && <CrisisLine />}
       <main id="main" tabIndex={-1} className="page">
         {children}
       </main>
       <footer className="site-footer">
-        <p>
-          Prototype built for the LunaJoy product challenge. Clinicians are fictional. Please do not enter real health
-          information.
-        </p>
+        <p>Prototype built for the LunaJoy product challenge.</p>
+        <nav className="footer-links" aria-label="More">
+          <Link to="/switch" className="text-link">
+            Preview the after-session check-in
+          </Link>
+          {!isOps && (
+            <Link to="/ops" className="text-link">
+              For reviewers: internal ops view
+            </Link>
+          )}
+        </nav>
       </footer>
     </div>
   );

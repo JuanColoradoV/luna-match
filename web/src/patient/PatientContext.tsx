@@ -9,8 +9,8 @@ export interface Matches {
   request: MatchRequest;
 }
 
-/** The server allows one appointment per match, so each booking remembers which match it came from. */
-export type Booked = Appointment & { match_id: string };
+/** A booking keeps its match (one per match) and the time zone it was made in. */
+export type Booked = Appointment & { match_id: string; timezone: string };
 
 interface PatientValue {
   intake: IntakeState;
@@ -20,8 +20,9 @@ interface PatientValue {
   error: string | null;
   fieldErrors: Record<string, string>;
   runMatch: (request: MatchRequest) => void;
-  bookings: Record<string, Booked>;
-  addBooking: (matchId: string, appointment: Appointment) => void;
+  bookings: Booked[];
+  addBooking: (booking: Booked) => void;
+  excludeClinician: (id: string, name: string) => void;
 }
 
 const PatientContext = createContext<PatientValue | null>(null);
@@ -33,7 +34,7 @@ export function PatientProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [bookings, setBookings] = useState<Record<string, Booked>>({});
+  const [bookings, setBookings] = useState<Booked[]>([]);
   const inFlight = useRef<AbortController | null>(null);
 
   const runMatch = useCallback((request: MatchRequest) => {
@@ -60,13 +61,28 @@ export function PatientProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => () => inFlight.current?.abort(), []);
 
-  const addBooking = useCallback((matchId: string, appointment: Appointment) => {
-    setBookings((all) => ({ ...all, [appointment.clinician_id]: { ...appointment, match_id: matchId } }));
+  const addBooking = useCallback((booking: Booked) => setBookings((all) => [...all, booking]), []);
+
+  const excludeClinician = useCallback((id: string, name: string) => {
+    setIntake((current) =>
+      current.excluded.some((c) => c.id === id) ? current : { ...current, excluded: [...current.excluded, { id, name }] },
+    );
   }, []);
 
   const value = useMemo(
-    () => ({ intake, setIntake, matches, loading, error, fieldErrors, runMatch, bookings, addBooking }),
-    [intake, matches, loading, error, fieldErrors, runMatch, bookings, addBooking],
+    () => ({
+      intake,
+      setIntake,
+      matches,
+      loading,
+      error,
+      fieldErrors,
+      runMatch,
+      bookings,
+      addBooking,
+      excludeClinician,
+    }),
+    [intake, matches, loading, error, fieldErrors, runMatch, bookings, addBooking, excludeClinician],
   );
 
   return <PatientContext.Provider value={value}>{children}</PatientContext.Provider>;

@@ -199,6 +199,16 @@ a {
   outline: none;
 }
 
+.site-footer a {
+  font-weight: 500;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-6);
+}
+
 .site-footer {
   padding-block: var(--space-6) max(var(--space-6), env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);

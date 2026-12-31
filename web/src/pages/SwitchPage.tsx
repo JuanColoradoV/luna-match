@@ -7,6 +7,7 @@ import { api } from '../api.ts';
 import { Choice } from '../components/Choice.tsx';
 import { ErrorState, FieldError, Skeleton, SlowServerNote } from '../components/Feedback.tsx';
 import { messageOf, useLoad, useSlow } from '../hooks.ts';
+import { usePatient } from '../patient/PatientContext.tsx';
 
 type Rating = SessionFeedback['rating'];
 interface Draft {
@@ -27,7 +28,7 @@ const NEXT_STEP: Record<SwitchDecision, string> = {
   try_second_session: 'Try one more session',
   continue: 'Keep going with this clinician',
   approved: 'You can switch clinicians',
-  care_navigation: 'A care navigator will help',
+  care_navigation: 'Talk with a care navigator',
 };
 
 const loadClinicians = (signal: AbortSignal) => api.clinicians(signal);
@@ -43,6 +44,10 @@ export function SwitchPage() {
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [result, setResult] = useState<SwitchResponse | null>(null);
+  /** Whether the answered check-in should leave this clinician out of later matching. */
+  const [leftOut, setLeftOut] = useState(false);
+  const { excludeClinician } = usePatient();
+  const lastFeedback = useRef<SessionFeedback[]>([]);
   const slow = useSlow(sending || list.loading);
   const formRef = useRef<HTMLFormElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -65,21 +70,33 @@ export function SwitchPage() {
     changed();
   };
 
-  const send = async () => {
-    if (sessions === null) return;
-    const feedback: SessionFeedback[] = [];
-    for (const { rating, reason } of drafts.slice(0, sessions)) {
-      if (rating) feedback.push(reason ? { rating, reason } : { rating });
-    }
+  const send = async (feedback: SessionFeedback[]) => {
+    lastFeedback.current = feedback;
     setSending(true);
     setFailure(null);
+    setResult(null);
     try {
-      setResult(await api.switchCheck({ clinician_id: known, feedback }));
+      const response = await api.switchCheck({ clinician_id: known, feedback });
+      const exclude = response.decision === 'approved' || feedback.some((f) => f.reason === 'felt_unsafe');
+      const clinician = clinicians.find((c) => c.id === known);
+      if (exclude && clinician) excludeClinician(clinician.id, clinician.full_name);
+      setLeftOut(exclude);
+      setResult(response);
     } catch (error) {
       setFailure(messageOf(error));
     } finally {
       setSending(false);
     }
+  };
+
+  const reportUnsafe = () => {
+    if (!known) {
+      setErrors({ clinician: 'Choose the clinician you saw.' });
+      formRef.current?.querySelector<HTMLElement>('[name="clinician"]')?.focus();
+      return;
+    }
+    setErrors({});
+    void send([{ rating: 1, reason: 'felt_unsafe' }]);
   };
 
   const submit = (event: FormEvent) => {
@@ -96,7 +113,11 @@ export function SwitchPage() {
       formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
       return;
     }
-    void send();
+    const feedback: SessionFeedback[] = [];
+    for (const { rating, reason } of drafts.slice(0, sessions ?? 0)) {
+      if (rating) feedback.push(reason ? { rating, reason } : { rating });
+    }
+    void send(feedback);
   };
 
   return (
@@ -112,7 +133,8 @@ export function SwitchPage() {
       {list.loading && !list.data && <Skeleton label="Loading clinicians" rows={2} />}
 
       {list.data && (
-        <form ref={formRef} className="intake" onSubmit={submit} noValidate>
+        <form ref={formRef} onSubmit={submit} noValidate>
+          <fieldset className="intake" disabled={sending}>
           <div className="field">
             <label htmlFor="clinician">Clinician you saw</label>
             <select
@@ -138,6 +160,13 @@ export function SwitchPage() {
             <FieldError id="clinician-error" message={errors.clinician} />
           </div>
 
+          <div className="unsafe">
+            <p>Did something feel wrong? You can tell us now, without rating anything.</p>
+            <button type="button" className="button button-secondary" onClick={reportUnsafe}>
+              I felt unsafe or disrespected
+            </button>
+          </div>
+
           <fieldset className="field">
             <legend>How many sessions have you completed with them?</legend>
             <div className="segmented">
@@ -154,6 +183,7 @@ export function SwitchPage() {
                     changed();
                   }}
                   describedBy={errors.sessions ? 'sessions-error' : undefined}
+                  invalid={!!errors.sessions}
                 />
               ))}
             </div>
@@ -177,6 +207,7 @@ export function SwitchPage() {
                       checked={draft.rating === rating.value}
                       onChange={() => setDraft(i, { rating: rating.value })}
                       describedBy={errors[`rating-${i}`] ? `rating-${i}-error` : undefined}
+                      invalid={!!errors[`rating-${i}`]}
                     />
                   ))}
                 </div>
@@ -207,23 +238,21 @@ export function SwitchPage() {
           <button type="submit" className="button button-primary button-wide" disabled={sending}>
             {sending ? 'Checking…' : 'See my next step'}
           </button>
+          </fieldset>
         </form>
       )}
 
-      {failure && <ErrorState message={failure} onRetry={() => void send()} />}
+      {failure && <ErrorState message={failure} onRetry={() => void send(lastFeedback.current)} />}
 
       {result && (
         <div className="decision" ref={resultRef} tabIndex={-1} aria-labelledby="decision-title">
           <p className="decision-label">Your next step</p>
           <h2 id="decision-title">{NEXT_STEP[result.decision]}</h2>
           <p>{result.message}</p>
-          {result.care_navigation_alerted && (
-            <p>In the live service, a care navigator would be notified about this check-in now.</p>
-          )}
           {(result.decision === 'approved' || result.decision === 'care_navigation') && (
             <p>
               <Link className="text-link" to="/">
-                Find a clinician who fits
+                {leftOut ? 'Find another clinician' : 'Find a clinician who fits'}
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
             </p>

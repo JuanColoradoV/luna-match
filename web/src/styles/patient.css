@@ -64,77 +64,88 @@
 }
 
 .intake-main > .lede {
+  margin-bottom: var(--space-4);
+}
+
+.fiction-note {
   margin-bottom: var(--space-8);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
 }
 
 .intake-main > .button-quiet {
   margin-top: var(--space-3);
 }
 
-.moon-key {
+.results-intro {
   display: grid;
-  align-content: start;
-  gap: var(--space-3);
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--line);
-  color: var(--text-muted);
+  gap: var(--space-1);
   font-size: var(--text-sm);
 }
 
-.moon-key h2 {
-  color: var(--text);
-  font-size: var(--text-md);
-}
-
-.moon-key ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-6);
-  padding: 0;
-  list-style: none;
-}
-
-.moon-key li {
+.moon-key {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-}
-
-@media (min-width: 960px) {
-  .intake-page {
-    grid-template-columns: minmax(0, 40rem) 15rem;
-    justify-content: space-between;
-    max-width: 62rem;
-  }
-
-  .moon-key {
-    margin-top: 8.5rem;
-  }
-
-  .moon-key ul {
-    flex-direction: column;
-  }
-}
-
-.crisis {
-  display: flex;
   gap: var(--space-2);
-  margin-top: var(--space-3);
   color: var(--text-muted);
-  font-size: var(--text-sm);
 }
 
-.crisis svg {
-  flex: none;
-  margin-top: 0.2em;
+/* Crisis support */
+.crisis {
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-sunken);
+}
+
+.crisis-inner {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  column-gap: var(--space-3);
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+  font-size: var(--text-xs);
+  line-height: 1.3;
 }
 
 .crisis a {
-  /* Padding grows the touch area of an inline link without moving the line. */
-  display: inline;
-  padding-block: 0.8125rem;
-  font-weight: 600;
+  display: block;
+  align-content: center;
+  min-height: 2.75rem;
+  padding-block: var(--space-1);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.crisis a strong {
+  color: var(--green-700);
+  text-decoration: underline;
   white-space: nowrap;
+}
+
+.crisis-maternal {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 640px) {
+  .crisis-inner {
+    padding-inline: var(--space-8);
+  }
+}
+
+@media (min-width: 960px) {
+  .crisis-inner {
+    grid-template-columns: auto auto 1fr;
+    column-gap: var(--space-6);
+  }
+
+  .crisis-maternal {
+    grid-column: auto;
+  }
 }
 
 /* Results layout */
@@ -146,10 +157,61 @@
   margin-inline: auto;
 }
 
+/* On a phone the title gives way so the first openings appear sooner. */
+@media (max-width: 959px) {
+  .results-page > h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .results-page {
+    gap: var(--space-4);
+    margin-top: calc(-1 * var(--space-4));
+  }
+
+  .results,
+  .results-body,
+  .group {
+    gap: var(--space-2);
+  }
+
+  /* The summary bar and group heading already say these. */
+  .results > h2,
+  .results-count,
+  .group-head + .top-match .top-match-rank {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* A smaller moon beside the number keeps the first openings high on a phone. */
+@media (max-width: 639px) {
+  .top-match .moon-score-72 {
+    flex-direction: row;
+  }
+
+  .top-match .moon-score-72 .moon {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .top-match .moon-score-72 .moon-score-text {
+    display: grid;
+  }
+}
+
 @media (min-width: 960px) {
   .results-page {
-    grid-template-columns: 19rem minmax(0, 1fr);
-    gap: var(--space-8) var(--space-12);
+    grid-template-columns: 21rem minmax(0, 1fr);
+    gap: var(--space-8);
     max-width: none;
     align-items: start;
   }
@@ -167,6 +229,22 @@
 .preferences h2,
 .results > h2 {
   font-size: var(--text-lg);
+}
+
+/* One line each for the care type hints needs the wider column below. */
+.preferences .care-types .choice-hint {
+  display: none;
+}
+
+@media (min-width: 1200px) {
+  .results-page {
+    grid-template-columns: 24rem minmax(0, 1fr);
+    gap: var(--space-8) var(--space-12);
+  }
+
+  .preferences .care-types .choice-hint {
+    display: block;
+  }
 }
 
 .preferences-hint {
@@ -247,8 +325,8 @@
 .top-match {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
-  padding: var(--space-6) var(--space-4);
+  gap: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--green-200);
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
@@ -257,6 +335,7 @@
 
 @media (min-width: 640px) {
   .top-match {
+    gap: var(--space-4);
     padding: var(--space-8);
   }
 }
@@ -291,8 +370,29 @@
 }
 
 .top-match-reason {
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   line-height: 1.5;
+}
+
+@media (min-width: 640px) {
+  .top-match-reason {
+    font-size: var(--text-lg);
+  }
+}
+
+.top-match-gap {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.top-match-gap svg {
+  flex: none;
+  margin-top: 0.1em;
 }
 
 .facts,
@@ -586,16 +686,24 @@
   color: var(--green-700);
 }
 
-.booked > div {
+.booked > div,
+.booked ul,
+.booked li {
   display: grid;
   gap: var(--space-1);
   min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   font-size: var(--text-sm);
 }
 
-.booked-title {
+.booked ul {
+  gap: var(--space-3);
+}
+
+.booked h3 {
   font-size: var(--text-md);
-  font-weight: 600;
 }
 
 .confirmation-id {
@@ -638,4 +746,26 @@
 .decision-label {
   font-size: var(--text-sm);
   color: var(--on-green-muted);
+}
+
+.excluded-note {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.unsafe {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  font-size: var(--text-sm);
+}
+
+/* Check-in choices flag a missing answer the same way selects do. */
+.segmented .choice input[aria-invalid='true'] + .choice-face,
+.ratings .choice input[aria-invalid='true'] + .choice-face {
+  border: 2px solid var(--danger);
 }

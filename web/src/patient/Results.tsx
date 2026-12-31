@@ -1,9 +1,10 @@
 import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
-import { LANGUAGES, STATES, labelOf } from '../../../shared/options.ts';
+import { CLINICAL_NEEDS, LANGUAGES, STATES, labelOf } from '../../../shared/options.ts';
 import type { MatchedClinician, MatchRequest, RelaxedPreference } from '../../../shared/types.ts';
 import { Notice } from '../components/Feedback.tsx';
-import { plural } from '../format.ts';
+import { MoonPhase } from '../components/MoonScore.tsx';
+import { inSentence, listOf, plural } from '../format.ts';
 import { MatchRow } from './MatchRow.tsx';
 import type { Matches } from './PatientContext.tsx';
 import { TopMatch } from './TopMatch.tsx';
@@ -34,24 +35,41 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
   const scheduleDown = response.schedule_status === 'unavailable';
   const grouped = request.insurance_provider !== 'self_pay';
 
-  const groups = grouped
-    ? [
-        {
-          id: 'in',
-          title: 'In your network',
-          note: null,
-          label: 'Closest fit in your network',
-          items: results.filter((match) => match.in_network),
-        },
-        {
-          id: 'out',
-          title: 'Outside your network',
-          note: `You would pay the self-pay rate. LunaJoy lists ${selfPayPrice(request)}.`,
-          label: 'Closest fit',
-          items: results.filter((match) => !match.in_network),
-        },
-      ].filter((group) => group.items.length > 0)
-    : [{ id: 'all', title: null, note: null, label: 'Closest fit', items: results }];
+  const needs = listOf(
+    request.clinical_needs.map((need) => inSentence(labelOf(CLINICAL_NEEDS, need))),
+    'disjunction',
+  );
+  const covering = results.filter((match) => match.covers_needs);
+  const notCovering = results.filter((match) => !match.covers_needs);
+
+  // Same order as the server ranks: covers a need, then in network, then score.
+  const groups = [
+    ...(grouped
+      ? [
+          {
+            id: 'in',
+            title: 'In your network',
+            note: null,
+            items: covering.filter((match) => match.in_network),
+          },
+          {
+            id: 'out',
+            title: 'Outside your network',
+            note: `You would pay the self-pay rate. LunaJoy lists ${selfPayPrice(request)}.`,
+            items: covering.filter((match) => !match.in_network),
+          },
+        ]
+      : [{ id: 'all', title: null, note: null, items: covering }]),
+    {
+      id: 'uncovered',
+      title: 'Does not list the help you asked for',
+      note:
+        grouped && notCovering.some((match) => !match.in_network)
+          ? `Outside your network you would pay the self-pay rate. LunaJoy lists ${selfPayPrice(request)}.`
+          : null,
+      items: notCovering,
+    },
+  ].filter((group) => group.items.length > 0);
 
   // The panels for "set aside" and "nobody matched" already say these, so do not say them twice.
   const notices =
@@ -77,10 +95,16 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
   return (
     <>
       {results.length > 0 && (
-        <p className="results-count">
-          {plural(results.length, 'clinician')} licensed in {state}, closest fit first{grouped && ' in each group'}.
-          {!grouped && ` Self-pay: LunaJoy lists ${selfPayPrice(request)}.`}
-        </p>
+        <div className="results-intro">
+          <p className="results-count">
+            {plural(results.length, 'clinician')} licensed in {state}, closest fit first
+            {grouped && ' in each group'}.
+          </p>
+          {!grouped && <p>Self-pay: LunaJoy lists {selfPayPrice(request)}.</p>}
+          <p className="moon-key">
+            <MoonPhase fraction={0.7} size={16} />A fuller moon means a closer fit.
+          </p>
+        </div>
       )}
 
       {relaxed.length > 0 && (
@@ -133,7 +157,8 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
               <TopMatch
                 key={first.clinician_id}
                 match={first}
-                label={group.label}
+                label={group.id === 'in' ? 'Closest fit in your network' : 'Closest fit'}
+                gap={first.covers_needs ? null : `${first.full_name} does not list ${needs}.`}
                 heading={group.title ? 'h4' : 'h3'}
                 {...shared}
               />

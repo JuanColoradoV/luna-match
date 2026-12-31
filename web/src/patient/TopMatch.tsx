@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, CircleAlert } from 'lucide-react';
 import { useCallback, useId, useState } from 'react';
 import type { MatchedClinician, ScheduleStatus } from '../../../shared/types.ts';
 import { api } from '../api.ts';
@@ -19,11 +19,13 @@ export interface MatchProps {
 
 interface TopMatchProps extends MatchProps {
   label: string;
+  /** Set when this clinician covers none of the needs the patient listed. */
+  gap: string | null;
   /** h4 when the card sits under a network group heading. */
   heading: 'h3' | 'h4';
 }
 
-export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, selfPay, label, heading: Name }: TopMatchProps) {
+export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, selfPay, label, gap, heading: Name }: TopMatchProps) {
   const [why, setWhy] = useState(false);
   const uid = useId();
 
@@ -40,8 +42,13 @@ export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, 
         <MoonScore score={match.score} size={72} />
       </header>
 
+      {gap && (
+        <p className="top-match-gap">
+          <CircleAlert size={18} aria-hidden="true" />
+          {gap}
+        </p>
+      )}
       <p className="top-match-reason">{match.explanation}</p>
-      <Overlaps items={match.overlapping_attributes} />
       <MatchFacts match={match} scheduleStatus={scheduleStatus} timeZone={timezone} selfPay={selfPay} />
 
       <Booking
@@ -52,6 +59,8 @@ export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, 
         onRefresh={onRefresh}
         selfPay={selfPay}
       />
+
+      <Overlaps items={match.overlapping_attributes} />
 
       <div className="about">
         <p className="about-title">About {match.full_name}</p>

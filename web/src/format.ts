@@ -19,10 +19,15 @@ export const localStamp = (iso: string): string =>
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
+    second: '2-digit',
   }).format(new Date(iso));
 
 export const plural = (count: number, one: string, many = `${one}s`): string =>
   `${count} ${count === 1 ? one : many}`;
 
-export const listOf = (items: string[]): string =>
-  new Intl.ListFormat('en-US', { style: 'long', type: 'conjunction' }).format(items);
+export const listOf = (items: string[], type: Intl.ListFormatType = 'conjunction'): string =>
+  new Intl.ListFormat('en-US', { style: 'long', type }).format(items);
+
+/** Lowercases an option label for use mid-sentence, leaving acronyms such as OCD alone. */
+export const inSentence = (label: string): string =>
+  label === label.toUpperCase() ? label : label.charAt(0).toLowerCase() + label.slice(1);

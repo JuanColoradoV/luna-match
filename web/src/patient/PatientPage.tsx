@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { GENDERS, INSURERS, LANGUAGES, SELF_PAY, STATES, labelOf } from '../../../shared/options.ts';
 import type { MatchRequest, RelaxedPreference } from '../../../shared/types.ts';
 import { ErrorState, Skeleton, SlowServerNote } from '../components/Feedback.tsx';
-import { MoonPhase } from '../components/MoonScore.tsx';
-import { plural } from '../format.ts';
+import { listOf, plural } from '../format.ts';
 import { useMediaQuery, useSlow } from '../hooks.ts';
+import { Appointments } from './Appointments.tsx';
 import { IntakeForm } from './IntakeForm.tsx';
-import { toRequest } from './intake.ts';
+import { toRequest, type IntakeState } from './intake.ts';
 import { usePatient } from './PatientContext.tsx';
 import { Results } from './Results.tsx';
 
@@ -28,7 +28,8 @@ export function PatientPage() {
   const { intake, setIntake, matches, loading, error, fieldErrors, runMatch } = usePatient();
   const wide = useMediaQuery('(min-width: 960px)');
   const [submitted, setSubmitted] = useState(matches !== null);
-  const [editing, setEditing] = useState(false);
+  /** Phone-only edit in progress. Nothing reaches the preferences until the patient updates. */
+  const [draft, setDraft] = useState<IntakeState | null>(null);
   const slow = useSlow(loading);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focusResults = useRef(false);
@@ -36,41 +37,56 @@ export function PatientPage() {
 
   const request = toRequest(intake);
   const requestKey = request ? JSON.stringify(request) : '';
-  const showForm = !submitted || (editing && !wide);
+  const editing = !wide && draft !== null;
+  const showForm = !submitted || editing;
+  /** True whenever the results on screen were not produced by the preferences on screen. */
+  const stale = loading || error !== null || !matches || requestKey !== JSON.stringify(matches.request);
 
-  const send = () => {
-    if (!request) return;
-    lastSent.current = requestKey;
-    runMatch(request);
+  const run = (next: MatchRequest) => {
+    lastSent.current = JSON.stringify(next);
+    runMatch(next);
   };
 
-  /** Resends at once with exactly the preferences the patient agreed to set aside (none undoes it). */
-  const relax = (allow: RelaxedPreference[]) => {
-    const next = { ...intake, allow_relaxing: allow };
+  /** Commits a set of preferences and matches on them at once. */
+  const apply = (next: IntakeState) => {
     const nextRequest = toRequest(next);
     if (!nextRequest) return;
     setIntake(next);
-    lastSent.current = JSON.stringify(nextRequest);
-    runMatch(nextRequest);
+    run(nextRequest);
+  };
+
+  /** Resends with exactly the preferences the patient agreed to set aside (none undoes it). */
+  const relax = (allow: RelaxedPreference[]) => {
+    apply({ ...intake, allow_relaxing: allow });
     headingRef.current?.focus();
   };
 
   const submit = () => {
     setSubmitted(true);
-    setEditing(false);
+    setDraft(null);
     focusResults.current = true;
-    send();
+    apply(draft ?? intake);
   };
 
-  // On wide screens the preferences stay beside the results and re-match as they change.
+  const closeEdit = () => {
+    setDraft(null);
+    focusResults.current = true;
+  };
+
+  // The wide layout edits the preferences in place, so a half-finished phone draft is dropped.
   useEffect(() => {
-    if (!submitted || !wide || !requestKey || requestKey === lastSent.current) return;
+    if (wide) setDraft(null);
+  }, [wide]);
+
+  // Preferences changed beside the results re-match after a pause, even if the window then narrows.
+  useEffect(() => {
+    if (!submitted || !requestKey || requestKey === lastSent.current) return;
     const timer = window.setTimeout(() => {
       lastSent.current = requestKey;
       runMatch(JSON.parse(requestKey) as MatchRequest);
     }, DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
-  }, [requestKey, submitted, wide, runMatch]);
+  }, [requestKey, submitted, runMatch]);
 
   useEffect(() => {
     if (!showForm && focusResults.current) {
@@ -91,41 +107,28 @@ export function PatientPage() {
           ? `${plural(count, 'match', 'matches')} shown`
           : '';
 
+  const excluded = intake.excluded.filter((c) => matches?.request.exclude_clinician_ids?.includes(c.id));
+
   if (showForm) {
     return (
       <div className="intake-page">
         <div className="intake-main">
           <h1>Find a clinician who fits</h1>
           <p className="lede">A few questions, then clinicians licensed in your state, with the reasons for each match.</p>
+          <p className="fiction-note">Clinicians are fictional. Please do not enter real health information.</p>
           <IntakeForm
-            value={intake}
-            onChange={setIntake}
+            value={draft ?? intake}
+            onChange={draft ? setDraft : setIntake}
             onSubmit={submit}
             submitLabel={editing ? 'Update matches' : undefined}
             serverErrors={fieldErrors}
           />
           {editing && (
-            <button type="button" className="button button-quiet button-wide" onClick={() => setEditing(false)}>
+            <button type="button" className="button button-quiet button-wide" onClick={closeEdit}>
               Back to matches without changes
             </button>
           )}
         </div>
-        <aside className="moon-key" aria-labelledby="moon-key-title">
-          <h2 id="moon-key-title">How to read a match</h2>
-          <p>The fuller the moon, the closer the fit. The number is always beside it.</p>
-          <ul>
-            {[
-              [0.35, 'Partial fit'],
-              [0.65, 'Good fit'],
-              [0.95, 'Very close fit'],
-            ].map(([fraction, label]) => (
-              <li key={label}>
-                <MoonPhase fraction={Number(fraction)} size={40} />
-                <span>{label}</span>
-              </li>
-            ))}
-          </ul>
-        </aside>
       </div>
     );
   }
@@ -141,8 +144,8 @@ export function PatientPage() {
         </aside>
       ) : (
         <div className="summary-bar">
-          <p>{matches ? summarize(matches.request) : request && summarize(request)}</p>
-          <button type="button" className="button button-secondary" onClick={() => setEditing(true)}>
+          <p>{request && summarize(request)}</p>
+          <button type="button" className="button button-secondary" onClick={() => setDraft(intake)}>
             <SlidersHorizontal size={18} aria-hidden="true" />
             Edit
           </button>
@@ -157,11 +160,21 @@ export function PatientPage() {
           Your matches
         </h2>
         <SlowServerNote show={slow} />
-        {error && <ErrorState message={error} onRetry={send} />}
+        <Appointments />
+        {error && request && (
+          <ErrorState
+            message={matches ? `${error} The results below are out of date.` : error}
+            retryLabel="Retry"
+            onRetry={() => run(request)}
+          />
+        )}
         {loading && !matches && <Skeleton label="Finding matches" />}
+        {excluded.length > 0 && (
+          <p className="excluded-note">Not shown, at your request: {listOf(excluded.map((c) => c.name))}.</p>
+        )}
         {matches && (
-          <div className={loading ? 'results-body is-stale' : 'results-body'} inert={loading}>
-            <Results matches={matches} onRefresh={() => runMatch(matches.request)} onRelax={relax} />
+          <div className={stale ? 'results-body is-stale' : 'results-body'} inert={stale}>
+            <Results matches={matches} onRefresh={() => run(matches.request)} onRelax={relax} />
           </div>
         )}
       </section>
