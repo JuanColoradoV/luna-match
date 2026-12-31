@@ -12,7 +12,7 @@ import { BASE_WEIGHTS, ENGINE_VERSION, RULES, THRESHOLDS } from './config.ts';
 import { buildNotices, explainTopMatch, SCHEDULE_NOTICE, toMatchedClinician } from './engine/explanation.ts';
 import { runMatch, toScoredCandidate } from './engine/match.ts';
 import { FailingScheduleSource, MockScheduleSource, type ScheduleSource } from './schedule.ts';
-import { AlreadyBookedError, SlotTakenError, Store } from './store.ts';
+import { AlreadyBookedError, ClinicianFullError, SlotTakenError, Store } from './store.ts';
 import { decideSwitch } from './switching.ts';
 import {
   appointmentSchema, clinicianFilterSchema, fieldErrors, matchRequestSchema, simulateSchema, switchSchema,
@@ -38,7 +38,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   const clock = options.clock ?? (() => new Date());
   const store = new Store(options.dbPath ?? ':memory:', clock());
   const schedule =
-    options.scheduleSource ?? new MockScheduleSource((id, start) => store.isBooked(id, start));
+    options.scheduleSource ?? new MockScheduleSource((id, slot) => store.overlapsBooking(id, slot), clock());
   const app = Fastify({ logger: options.logger ?? false });
   app.addHook('onClose', async () => store.close());
 
@@ -160,6 +160,9 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
         return reply.code(201).send(store.book(audit.match_id, clinician, slot.start, slot.duration_minutes));
       } catch (error) {
         if (error instanceof SlotTakenError) return sendError(reply, 409, 'slot_unavailable', SLOT_GONE);
+        if (error instanceof ClinicianFullError) {
+          return sendError(reply, 409, 'clinician_full', 'This clinician just reached a full caseload. Please choose another clinician.');
+        }
         if (error instanceof AlreadyBookedError) {
           return sendError(reply, 409, 'already_booked', 'You already booked an appointment from these results.');
         }

@@ -27,7 +27,9 @@ export class MockScheduleSource implements ScheduleSource {
   private patterns: Map<string, SchedulePattern>;
 
   constructor(
-    private isBooked: (clinicianId: string, start: string) => boolean = () => false,
+    private isTaken: (clinicianId: string, slot: Slot) => boolean = () => false,
+    /** `first_day` counts from here, so an opening does not move when midnight passes. */
+    private anchor: Date = new Date(),
     patterns: SchedulePattern[] = schedules,
   ) {
     this.patterns = new Map(patterns.map((p) => [p.clinician_id, p]));
@@ -41,15 +43,18 @@ export class MockScheduleSource implements ScheduleSource {
     const pattern = this.patterns.get(id);
     if (!pattern) return [];
     const today = localParts(now, pattern.timezone);
+    const from = localParts(this.anchor, pattern.timezone);
+    const firstDay = Date.UTC(from.year, from.month, from.day + pattern.first_day);
     const slots: Slot[] = [];
-    for (let offset = pattern.first_day; offset < HORIZON_DAYS; offset++) {
+    for (let offset = 0; offset < HORIZON_DAYS; offset++) {
+      if (Date.UTC(today.year, today.month, today.day + offset) < firstDay) continue;
       const weekday = (today.weekday + offset) % 7;
       if (!pattern.weekdays.includes(weekday)) continue;
       for (const time of pattern.times) {
         const [hour = 0, minute = 0] = time.split(':').map(Number);
         const start = zonedToUtc(today.year, today.month, today.day + offset, hour, minute, pattern.timezone);
-        const iso = start.toISOString();
-        if (start > now && !this.isBooked(id, iso)) slots.push({ start: iso, duration_minutes: pattern.duration_minutes });
+        const slot = { start: start.toISOString(), duration_minutes: pattern.duration_minutes };
+        if (start > now && !this.isTaken(id, slot)) slots.push(slot);
       }
     }
     return slots;

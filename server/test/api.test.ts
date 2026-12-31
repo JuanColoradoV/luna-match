@@ -178,9 +178,40 @@ describe('other endpoints', () => {
     const { clinician_id, openings } = body.results[0]!;
     const book = (slot_start: string) => post('/appointments', { match_id: body.match_id, clinician_id, slot_start });
     expect((await book(openings[0]!.start)).statusCode).toBe(201);
-    const second = await book(openings[1]!.start);
+    const second = await book(openings.at(-1)!.start);
     expect(second.statusCode).toBe(409);
     expect(second.json().error).toBe('already_booked');
+  });
+
+  it('says so when the clinician fills up between match and booking', async () => {
+    // c05 starts one patient short of a full caseload.
+    const [c05] = (await get('/clinicians')).json().clinicians.filter((c: { id: string }) => c.id === 'c05');
+    const search = {
+      state: c05.licensed_states[0], language: c05.languages[0], insurance_provider: c05.insurance_accepted[0],
+      appointment_type: c05.appointment_types[0], clinical_needs: [],
+    };
+    const [first, second] = [await doMatch(search), await doMatch(search)];
+    const book = (m: MatchResponse, i: number) => {
+      const openings = m.results.find((r) => r.clinician_id === 'c05')!.openings;
+      return post('/appointments', { match_id: m.match_id, clinician_id: 'c05', slot_start: openings.at(i)!.start });
+    };
+    expect((await book(first, 0)).statusCode).toBe(201);
+    const full = await book(second, -1);
+    expect(full.statusCode).toBe(409);
+    expect(full.json().error).toBe('clinician_full');
+  });
+
+  it('rejects a session that overlaps one already booked', async () => {
+    const [first, second] = [await doMatch(), await doMatch()];
+    const { clinician_id, openings } = first.results[0]!;
+    expect(clinician_id).toBe('c01'); // 50-minute sessions offered every 30 minutes
+    const start = openings[0]!.start;
+    const halfHourLater = new Date(Date.parse(start) + 30 * 60_000).toISOString();
+    expect((await post('/appointments', { match_id: first.match_id, clinician_id, slot_start: start })).statusCode).toBe(201);
+    const overlap = await post('/appointments', { match_id: second.match_id, clinician_id, slot_start: halfHourLater });
+    expect(overlap.statusCode).toBe(409);
+    const slots = (await get(`/clinicians/${clinician_id}/slots`)).json().slots.map((s: { start: string }) => s.start);
+    expect(slots).not.toContain(halfHourLater);
   });
 
   it('rejects bookings outside the match or with bad input', async () => {
@@ -197,7 +228,7 @@ describe('other endpoints', () => {
 
   it('applies the switch policy', async () => {
     const res = await post('/api/switch', { clinician_id: 'c01', feedback: [{ rating: 2, reason: 'fit' }] });
-    expect(res.json()).toMatchObject({ decision: 'try_second_session', care_navigation_alerted: false });
+    expect(res.json()).toMatchObject({ decision: 'try_second_session', needs_care_navigation: false });
     const bad = await post('/switch', { clinician_id: 'c01', feedback: [{ rating: 9 }] });
     expect(bad.statusCode).toBe(400);
     expect(bad.json().fields).toHaveProperty('feedback.rating');
@@ -208,7 +239,7 @@ describe('other endpoints', () => {
     const config = (await get('/ops/config')).json();
     expect(config.weights).toEqual(weights);
     expect(config.rules.map((r: { id: string }) => r.id)).toEqual([
-      'medication_ignores_needs', 'urgent_boosts_availability', 'urgent_without_opening_cap', 'specialty_mismatch_cap', 'in_network_first', 'perinatal_certified_boost',
+      'medication_ignores_needs', 'urgent_boosts_availability', 'urgent_without_opening_cap', 'specialty_mismatch_cap', 'clinical_fit_first', 'in_network_first', 'perinatal_certified_boost',
     ]);
     const body = await doMatch();
     const [summary] = (await get('/api/ops/matches')).json();

@@ -201,7 +201,7 @@ curl -s -X POST http://localhost:3001/api/switch \
 ```
 
 ```json
-{ "decision": "approved", "message": "Thank you for giving it a fair try. You can now choose a new clinician.", "care_navigation_alerted": false }
+{ "decision": "approved", "message": "Thank you for giving it a fair try. You can now choose a new clinician.", "needs_care_navigation": false }
 ```
 
 ### Invalid input
@@ -241,8 +241,8 @@ Status: **Done**, **Mocked** (works against stand-in data), **Partial**, **Futur
 | Specialty / clinical focus | Done | Scored and capped, not a hard filter (`scoring.ts`, `rules.ts`) |
 | Availability windows (optional) | Partial | Mornings, afternoons, evenings, weekends are scored. No specific days or hours |
 | Immediate availability, 24 to 72 hours | Done | Availability tiers in `server/config.ts` |
-| Bonus: within 1 hour | Partial | Highest scoring tier. Patients see the opening time, not a separate "now" badge |
-| Insurance priority | Done | Weight plus in-network-first ordering |
+| Bonus: within 1 hour | Done | Highest scoring tier, and patients see "Available within the hour" |
+| Insurance priority | Done | Weight plus in-network-first ordering among clinicians with the same clinical fit |
 | Load balancing | Done | Caseload and recent exposure (`scoring.ts`, `store.ts`). Seed data is mocked |
 | Clinical match score (optional/future) | Future | Only specialty overlap and a PMH-C boost today. No trauma-informed or LGBTQ+ affirming attributes |
 | Prioritization not visible to patients | Partial | Patient responses carry no weights or load. `/ops` is open and linked in the header for the demo |
@@ -260,7 +260,7 @@ Status: **Done**, **Mocked** (works against stand-in data), **Partial**, **Futur
 
 | Requirement | Status | Where |
 |---|---|---|
-| Feedback required before switching | Partial | `server/switching.ts` answers the question. Feedback is not persisted, and nothing blocks a new search |
+| Feedback required before switching | Partial | `server/switching.ts` answers the question. Feedback is logged, but nothing blocks a new search |
 | Encourage a second session if unclear | Done | `server/switching.ts` |
 | Switch only after consistent dissatisfaction | Partial | Policy is implemented as advice, not enforced at booking |
 | Alert Care Navigation (optional) | Mocked | Returns a flag and message. No notification is sent |
@@ -281,7 +281,7 @@ Status: **Done**, **Mocked** (works against stand-in data), **Partial**, **Futur
 | Bonus: `GET /match/explain` | Done | Deterministic text templates, not a language model |
 | Bonus: React UI for intake and matching | Done | `web/` |
 | Bonus: external scheduling API | Mocked | In-process mock behind `ScheduleSource`, not a network API |
-| Bonus: tests | Done | `server/test/`, 93 tests at the time of writing |
+| Bonus: tests | Done | `server/test/`, 101 tests at the time of writing |
 
 ## Project structure
 

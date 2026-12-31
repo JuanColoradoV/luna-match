@@ -33,6 +33,7 @@ export const matchRequestSchema = z.object(
     preferred_time_slots: manyOf(TIME_SLOTS, 'Choose time slots from the list.'),
     urgency_level: oneOf(URGENCY_LEVELS, 'Choose how soon you need care.'),
     allow_relaxing: manyOf(RELAXABLE, 'Only gender and language can be set aside.'),
+    exclude_clinician_ids: z.array(text('Send clinician ids as text.')).max(20).default([]).transform((ids) => [...new Set(ids)]),
     session_id: text('Send a session id of up to 100 characters.').optional(),
   },
   { error: 'Send a JSON object with your preferences.' },

@@ -52,9 +52,17 @@ describe('mock schedule', () => {
   };
 
   it('is deterministic, relative to now and skips past and booked slots', async () => {
-    const source = new MockScheduleSource((_id, start) => start === '2027-01-01T15:00:00.000Z', [pattern]);
+    const source = new MockScheduleSource((_id, slot) => slot.start === '2027-01-01T15:00:00.000Z', NOW, [pattern]);
     const { a } = await source.getOpenSlots(['a'], NOW);
     expect(a!.slice(0, 2).map((s) => s.start)).toEqual(['2026-12-31T23:00:00.000Z', '2027-01-01T23:00:00.000Z']);
     expect((await source.getOpenSlots(['a'], NOW)).a).toEqual(a);
+  });
+
+  it('keeps a future opening when midnight passes', async () => {
+    const source = new MockScheduleSource(() => false, NOW, [{ ...pattern, first_day: 1 }]);
+    const opening = '2027-01-01T15:00:00.000Z';
+    const starts = async (at: Date) => (await source.getOpenSlots(['a'], at)).a!.map((s) => s.start);
+    expect((await starts(NOW))[0]).toBe(opening);
+    expect((await starts(new Date('2027-01-01T13:00:00.000Z')))[0]).toBe(opening);
   });
 });

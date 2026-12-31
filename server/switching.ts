@@ -1,9 +1,9 @@
 import type { SwitchRequest, SwitchResponse } from '../shared/types.ts';
 
-const reply = (decision: SwitchResponse['decision'], message: string, alerted = false): SwitchResponse => ({
+const reply = (decision: SwitchResponse['decision'], message: string, needsPerson = false): SwitchResponse => ({
   decision,
   message,
-  care_navigation_alerted: alerted,
+  needs_care_navigation: needsPerson,
 });
 
 /** Pure switch policy. Safety comes first; otherwise a change needs consistent feedback. */
@@ -15,7 +15,7 @@ export function decideSwitch(feedback: SwitchRequest['feedback']): SwitchRespons
   if (feedback.some((f) => f.reason === 'felt_unsafe')) {
     return reply(
       'care_navigation',
-      'We are so sorry. Your safety matters, and our care navigation team has been alerted to reach out. If you are in immediate danger, call 911. You can also call or text 988 at any time.',
+      'We are so sorry. You do not need another session or more feedback to change clinicians, and this should be handled by a person on the care navigation team. This is a demo, so nobody has been contacted. If you are in immediate danger, call 911. You can also call or text 988 at any time.',
       true,
     );
   }
@@ -26,7 +26,7 @@ export function decideSwitch(feedback: SwitchRequest['feedback']): SwitchRespons
     return reply('approved', 'Thank you for giving it a fair try. You can now choose a new clinician.');
   }
   if (feedback.length >= 3) {
-    return reply('care_navigation', 'Thank you for sticking with it. Our care navigation team will reach out to help you work out what comes next.', true);
+    return reply('care_navigation', 'Thank you for sticking with it. The next step is a conversation with the care navigation team. This is a demo, so nobody has been contacted.', true);
   }
   return reply('try_second_session', 'First sessions can feel unsettled. We suggest one more session, and you are welcome to tell your clinician what would help.');
 }

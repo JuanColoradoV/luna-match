@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import Database from 'better-sqlite3';
 import type {
-  Appointment, Clinician, ClinicianLoad, MatchAudit, MatchAuditSummary, SwitchRequest, SwitchResponse,
+  Appointment, Clinician, ClinicianLoad, MatchAudit, MatchAuditSummary, Slot, SwitchRequest, SwitchResponse,
 } from '../shared/types.ts';
 import { THRESHOLDS } from './config.ts';
 import { HOUR_MS } from './engine/time.ts';
@@ -40,7 +40,10 @@ const SCHEMA = `
   );
 `;
 
+const MINUTE_MS = 60_000;
+
 export class SlotTakenError extends Error {}
+export class ClinicianFullError extends Error {}
 export class AlreadyBookedError extends Error {}
 
 export class Store {
@@ -136,8 +139,17 @@ export class Store {
     });
   }
 
-  isBooked(clinicianId: string, slotStart: string): boolean {
-    return !!this.db.prepare('SELECT 1 FROM appointments WHERE clinician_id = ? AND slot_start = ?').get(clinicianId, slotStart);
+  /** True when a booked session shares any minute with this slot. */
+  overlapsBooking(clinicianId: string, slot: Slot): boolean {
+    const start = Date.parse(slot.start);
+    const end = start + slot.duration_minutes * MINUTE_MS;
+    const booked = this.db
+      .prepare('SELECT slot_start, duration_minutes FROM appointments WHERE clinician_id = ?')
+      .all(clinicianId) as { slot_start: string; duration_minutes: number }[];
+    return booked.some((b) => {
+      const from = Date.parse(b.slot_start);
+      return start < from + b.duration_minutes * MINUTE_MS && from < end;
+    });
   }
 
   /** Atomic: the slot is taken and the caseload grows together, or neither happens. */
@@ -147,10 +159,13 @@ export class Store {
       if (this.db.prepare('SELECT 1 FROM appointments WHERE match_id = ?').get(matchId)) {
         throw new AlreadyBookedError('This match already has an appointment');
       }
+      if (this.overlapsBooking(clinician.id, { start: slotStart, duration_minutes: durationMinutes })) {
+        throw new SlotTakenError('Overlaps a booked session');
+      }
       const room = this.db
         .prepare('UPDATE clinician_load SET active_patients = active_patients + 1 WHERE clinician_id = ? AND active_patients < capacity')
         .run(clinician.id);
-      if (room.changes === 0) throw new SlotTakenError('Clinician is full');
+      if (room.changes === 0) throw new ClinicianFullError('Clinician is full');
       try {
         this.db
           .prepare('INSERT INTO appointments VALUES (?, ?, ?, ?, ?)')

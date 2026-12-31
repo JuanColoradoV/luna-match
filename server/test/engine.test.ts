@@ -37,6 +37,16 @@ describe('hard constraints', () => {
   });
 });
 
+describe('excluded clinicians', () => {
+  it('never returns someone the patient excluded, even when nobody else is left', () => {
+    const pool = [{ clinician: clinician('a') }, { clinician: clinician('b') }];
+    expect(ids(match(pool, request({ exclude_clinician_ids: ['a'] })))).toEqual(['b']);
+    const none = match(pool, request({ exclude_clinician_ids: ['a', 'b'] }));
+    expect(none.ranked).toEqual([]);
+    expect(none.relaxation_options).toEqual([]);
+  });
+});
+
 describe('preference relaxation', () => {
   const pool = [
     { clinician: clinician('es-woman', { languages: ['english', 'spanish'] }) },
@@ -101,7 +111,7 @@ describe('preference relaxation', () => {
 describe('network first', () => {
   const pool = (inSlots = inHours(100), outSlots = inHours(2)) => [
     { clinician: clinician('out', { insurance_accepted: [] }), slots: outSlots, load: { active_patients: 0 } },
-    { clinician: clinician('in', { specialties: [] }), slots: inSlots, load: { active_patients: 19 } },
+    { clinician: clinician('in'), slots: inSlots, load: { active_patients: 19 } },
   ];
   const availabilityOnly = { availability: 100, insurance: 1, specialty: 0, load: 0, time_fit: 0 };
 
@@ -124,6 +134,29 @@ describe('network first', () => {
     expect(buildNotices(match(pool()))).toContainEqual(notice);
     expect(buildNotices(match(pool(inHours(5))))).not.toContainEqual(notice);
     expect(buildNotices(match(pool(inHours(100), inHours(90))))).not.toContainEqual(notice);
+  });
+});
+
+describe('clinical fit first', () => {
+  const pool = [
+    { clinician: clinician('in_no_fit', { specialties: ['adhd'] }), slots: inHours(1) },
+    { clinician: clinician('out_fit', { insurance_accepted: [], specialties: ['trauma'] }), slots: inHours(60) },
+  ];
+
+  it('ranks an out of network specialist above an in network clinician who covers no need', () => {
+    const result = match(pool, request({ clinical_needs: ['trauma'] }));
+    expect(ids(result)).toEqual(['out_fit', 'in_no_fit']);
+    expect(result.ranked.map((r) => r.covers_needs)).toEqual([true, false]);
+    expect(result.ranked[0]!.rules_applied).toContain('clinical_fit_first');
+  });
+
+  it('warns when nobody covers the needs', () => {
+    const notices = buildNotices(match([pool[0]!], request({ clinical_needs: ['trauma'] })));
+    expect(notices).toContainEqual(expect.stringContaining('None of these clinicians list the help'));
+  });
+
+  it('does not apply without needs or for medication', () => {
+    expect(ids(match(pool, request({ clinical_needs: [] })))).toEqual(['in_no_fit', 'out_fit']);
   });
 });
 
@@ -158,11 +191,12 @@ describe('weights', () => {
 describe('ranking', () => {
   it('lets urgency change the order', () => {
     const pool = [
-      { clinician: clinician('soon', { specialties: [] }), slots: inHours(20) },
-      { clinician: clinician('specialist'), slots: inHours(100) },
+      { clinician: clinician('soon'), slots: inHours(20) },
+      { clinician: clinician('specialist', { specialties: ['anxiety', 'trauma'] }), slots: inHours(100) },
     ];
-    expect(ids(match(pool))).toEqual(['specialist', 'soon']);
-    expect(ids(match(pool, request({ urgency_level: 'immediate' })))).toEqual(['soon', 'specialist']);
+    const needs = ['anxiety', 'trauma', 'grief'];
+    expect(ids(match(pool, request({ clinical_needs: needs }), { weights: { availability: 11, insurance: 25, specialty: 20, load: 15, time_fit: 10 } }))).toEqual(['specialist', 'soon']);
+    expect(ids(match(pool, request({ clinical_needs: needs, urgency_level: 'immediate' }), { weights: { availability: 11, insurance: 25, specialty: 20, load: 15, time_fit: 10 } }))).toEqual(['soon', 'specialist']);
   });
 
   it('lets insurance change the order', () => {
@@ -254,7 +288,7 @@ describe('ranking', () => {
     expect(shown).toMatchObject({ available: false, openings: [], next_opening: null });
     expect(shown.score).toBeGreaterThan(50);
     expect(shown.explanation).toBe('Licensed in Texas, speaks English, accepts Aetna, and focuses on anxiety.');
-    expect(result.ranked[0]!.rules_applied).toEqual(['in_network_first']);
+    expect(result.ranked[0]!.rules_applied).toEqual(['clinical_fit_first', 'in_network_first']);
     expect(buildNotices(result)).toContain('We cannot confirm appointment times right now.');
   });
 });

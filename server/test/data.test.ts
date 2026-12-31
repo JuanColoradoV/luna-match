@@ -23,6 +23,14 @@ describe('mock data', () => {
     }
   });
 
+  it('covers every need in every state, except the gap kept in Alaska to demo the notice', () => {
+    const gaps = values(STATES).flatMap((state) =>
+      values(CLINICAL_NEEDS)
+        .filter((need) => !eligible.some((c) => c.appointment_types.includes('therapy') && c.licensed_states.includes(state) && c.specialties.includes(need)))
+        .map((need) => `${state} ${need}`));
+    expect(gaps).toEqual(['AK ocd', 'AK adhd']);
+  });
+
   it('uses only known option values', () => {
     for (const c of all) {
       for (const s of c.licensed_states) expect(values(STATES)).toContain(s);

@@ -17,7 +17,7 @@ A woman looking for therapy or medication support needs to know quickly that som
 | | |
 |---|---|
 | Options | Hide out-of-network clinicians; mix everyone by score; rank in network first and show the rest separately |
-| Choice | In network first. Out of network shown as a labelled group with a self-pay note, plus a notice when the only opening within 72 hours is outside the network |
+| Choice | In network first among clinicians with the same clinical fit. Out of network shown as a labelled group with a self-pay note, plus a notice when the only opening within 72 hours is outside the network |
 | Why | Unexpected cost is a likely reason to abandon. The patient should decide rather than have the system hide an option |
 | Trade-off | A better or sooner clinician can sit lower on the page |
 | Would change our mind | Data showing the second group confuses people or leads to billing complaints, or that patients rarely use it |
@@ -32,14 +32,14 @@ A woman looking for therapy or medication support needs to know quickly that som
 | Trade-off | An empty screen and one more step, with possible drop-off there |
 | Would change our mind | Patients telling us they want "preferred" versus "required" as separate answers. Then we add that choice, rather than relax by default |
 
-### c) Covering none of the requested needs caps the score at 50
+### c) Clinical fit comes before speed and before network
 
 | | |
 |---|---|
-| Options | No cap; exclude non-specialists; cap the score |
-| Choice | Cap at 50 for therapy |
-| Why | Speed should not beat clinical fit. Excluding them would leave some patients with nothing |
-| Trade-off | A blunt rule. It does not affect partial coverage, and network-first ordering still applies above it |
+| Options | Let the score decide; exclude non-specialists; rank them last with a clear label |
+| Choice | For therapy, someone who covers none of the requested needs is capped at 50 and listed last, under "Does not list the help you asked for" |
+| Why | Neither a slot today nor an insurance contract makes someone a trauma specialist. Excluding them would leave some patients with nothing |
+| Trade-off | A blunt rule: covering one of several needs counts as fit. When only out-of-network clinicians fit, the patient sees a paid option first, and is told so |
 | Would change our mind | Clinical leadership defining which needs require a specialist (then those become hard constraints) |
 
 ### d) Show scores, keep prioritization hidden
@@ -91,7 +91,7 @@ The prototype returns this decision but does not yet enforce it or notify anyone
 | Input | Relaxation rate | Matches where a preference was set aside / all matches | Audit (`relaxed`) |
 | Outcome | PHQ-9 and GAD-7 change | Score change from intake to week 12 (assumption). PHQ-9 measures depression symptoms, GAD-7 anxiety | Clinical assessments |
 | Guardrail | Utilization spread | Gap between the 90th and 10th percentile of active/capacity | Clinician load |
-| Guardrail | Switch rate | Patients approved to switch / patients with a first session | Switch decisions (to be logged) and EHR |
+| Guardrail | Switch rate | Patients approved to switch / patients with a first session | Switch decision log and EHR |
 | Guardrail | Out-of-network bookings | Insured patients booking out of network / insured bookings | Audit and bookings |
 | Guardrail | Complaints | Matching or billing complaints per 100 first sessions | Care navigation records |
 

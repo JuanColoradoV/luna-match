@@ -36,7 +36,8 @@ export const RULES = {
   urgent_boosts_availability: `Immediate urgency multiplies the availability weight by ${THRESHOLDS.urgentAvailabilityMultiplier} before weights are rescaled.`,
   urgent_without_opening_cap: `Immediate urgency: a clinician with no opening within ${THRESHOLDS.availableWithinHours} hours cannot score above ${THRESHOLDS.urgentNoOpeningCap}.`,
   specialty_mismatch_cap: `Therapy requests: a clinician who covers none of the requested needs cannot score above ${THRESHOLDS.specialtyMismatchCap}, however soon they are available.`,
-  in_network_first: 'When insurance applies, in-network clinicians rank above out-of-network ones; score orders each group.',
+  clinical_fit_first: 'Therapy requests: clinicians who cover at least one requested need rank above those who cover none, whatever their network or score.',
+  in_network_first: 'When insurance applies, in-network clinicians rank above out-of-network ones with the same clinical fit; score orders each group.',
   perinatal_certified_boost: `Therapy requests that include perinatal care add ${THRESHOLDS.perinatalBonus} points to PMH-C certified clinicians.`,
 } as const;
 

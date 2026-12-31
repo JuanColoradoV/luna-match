@@ -30,6 +30,7 @@ export interface RankedClinician {
   next_opening: string | null;
   available: boolean;
   in_network: boolean;
+  covers_needs: boolean;
   matched_needs: string[];
   matched_windows: TimeSlot[];
 }
@@ -89,6 +90,7 @@ export function runMatch(input: EngineInput): EngineResult {
       next_opening: next,
       available,
       in_network: clinician.insurance_accepted.includes(request.insurance_provider),
+      covers_needs: needs.length > 0 || request.clinical_needs.length === 0,
       matched_needs: needs,
       matched_windows: matchedWindows(request, open, now, timeZone),
     };
@@ -98,6 +100,7 @@ export function runMatch(input: EngineInput): EngineResult {
   const networkFirst = insuranceApplies(request);
   ranked.sort(
     (a, b) =>
+      Number(b.covers_needs) - Number(a.covers_needs) ||
       (networkFirst ? Number(b.in_network) - Number(a.in_network) : 0) ||
       b.score - a.score ||
       loadValue(loads[a.clinician.id]!) - loadValue(loads[b.clinician.id]!) ||

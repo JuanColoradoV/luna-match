@@ -12,6 +12,7 @@ export function applyRequestRules(request: MatchRequest, weights: Weights): { we
     next.availability *= THRESHOLDS.urgentAvailabilityMultiplier;
     rules.push('urgent_boosts_availability');
   }
+  if (request.appointment_type === 'therapy' && request.clinical_needs.length > 0) rules.push('clinical_fit_first');
   if (insuranceApplies(request)) rules.push('in_network_first');
   return { weights: next, rules };
 }

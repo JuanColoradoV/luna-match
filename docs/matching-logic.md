@@ -55,7 +55,8 @@ Time windows use the main time zone of the patient's state: mornings before 12:0
 | `urgent_without_opening_cap` | Immediate, live schedule, no opening within 72 h: score capped at 50 |
 | `specialty_mismatch_cap` | Therapy with needs, none covered: score capped at 50 |
 | `perinatal_certified_boost` | Therapy with perinatal need, clinician holds PMH-C (perinatal mental health certification): +5, max 100 |
-| `in_network_first` | When insurance applies, all in-network clinicians rank above all out-of-network ones |
+| `clinical_fit_first` | Therapy with needs: clinicians who cover at least one need rank above those who cover none |
+| `in_network_first` | When insurance applies, in-network clinicians rank above out-of-network ones with the same clinical fit |
 
 The boost is added before the caps, and the result is rounded last.
 
@@ -100,11 +101,12 @@ Paola has an earlier opening than River but ranks below: she is near capacity an
 
 ## Ranking and tie-breaks
 
-1. In network before out of network (not for self-pay).
-2. Higher rounded score.
-3. Lower load value.
-4. Earlier next opening.
-5. Clinician id, so the order is stable.
+1. Covers at least one requested need before covers none (therapy with needs).
+2. In network before out of network (not for self-pay).
+3. Higher rounded score.
+4. Lower load value.
+5. Earlier next opening.
+6. Clinician id, so the order is stable.
 
 ## Fallbacks
 
@@ -166,9 +168,9 @@ Feedback is one entry per completed session (rating 1 to 5, optional reason). Ro
 
 - Weights and thresholds are judgement calls, not validated against outcomes.
 - Specialty is a list overlap. All needs count the same, with no depth, modality or severity.
-- The mismatch cap is a ceiling only. An in-network clinician capped at 50 still ranks above an out-of-network specialist, and above an in-network specialist who scores under 50.
+- Covering one of several needs counts as clinical fit, so a partial match in network still ranks above a full match outside it.
 - Network grouping outranks score, so a much better fit can sit in the second group.
 - Availability uses tiers, so 23 and 25 hours score differently while 25 and 71 score the same.
-- Exposure counts searches, not patients. Repeat searches, including live updates while a patient edits preferences on a wide screen, lower the load score of the same clinicians and add audit rows.
+- Exposure is counted once per visit, not per patient: someone who comes back later counts again. Every search still adds an audit row.
 - Scores are relative to the factors that apply, so they are not comparable across different requests.
 - Ranking does not use outcomes, cultural fit, or deeper compatibility such as trauma-informed or LGBTQ+ affirming care.

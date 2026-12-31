@@ -79,6 +79,7 @@ export function toMatchedClinician(result: EngineResult, r: RankedClinician, now
     explanation: resultExplanation(result, r, now),
     available: r.available,
     in_network: r.in_network,
+    covers_needs: r.covers_needs,
     next_opening: r.next_opening,
     openings: openingsToShow(r),
     overlapping_attributes: overlappingAttributes(result.request, r),
@@ -106,12 +107,18 @@ export function buildNotices(result: EngineResult): string[] {
   }
 
   const shown = ranked.slice(0, THRESHOLDS.maxResults);
+  if (shown.length > 0 && !shown.some((r) => r.covers_needs)) {
+    notices.push('None of these clinicians list the help you asked for. Our care navigation team can help you find someone who does.');
+  }
   if (request.insurance_provider !== 'self_pay' && shown.length > 0) {
     const insurer = labelOf(INSURERS, request.insurance_provider);
-    const inNetwork = shown.filter((r) => r.in_network);
-    if (inNetwork.length === 0) {
+    const inNetwork = shown.filter((r) => r.in_network && r.covers_needs);
+    const outside = shown.filter((r) => !r.in_network && r.covers_needs);
+    if (!shown.some((r) => r.in_network)) {
       notices.push(`None of these clinicians are in network with ${insurer}. You can still see them and pay on your own, or ask our care navigation team about your options.`);
-    } else if (!inNetwork.some((r) => r.available) && shown.some((r) => !r.in_network && r.available)) {
+    } else if (inNetwork.length === 0 && outside.length > 0) {
+      notices.push(`No one in your ${insurer} network lists the help you asked for, so clinicians who do are shown first. You would pay for those visits yourself.`);
+    } else if (!inNetwork.some((r) => r.available) && outside.some((r) => r.available)) {
       notices.push(`There is a sooner opening with a clinician outside your ${insurer} network. You would pay for that visit yourself.`);
     }
   }
@@ -133,8 +140,8 @@ export function explainTopMatch(audit: MatchAudit, clinician: Clinician | undefi
   const insured = clinician.insurance_accepted.includes(request.insurance_provider);
   const needs = request.clinical_needs.filter((n) => clinician.specialties.includes(n));
   const missingNeeds = request.clinical_needs.filter((n) => !clinician.specialties.includes(n));
-  const availability = live ? (factor('availability')?.detail ?? '') : '';
-  const hours = Number(/in ([\d.]+) hours/.exec(availability)?.[1] ?? NaN);
+  // Raw availability tiers: 0.9 and up is within a day, 0.7 and up within three.
+  const soonness = live ? (factor('availability')?.raw ?? 0) : 0;
 
   const strengths = [`is licensed in ${labelOf(STATES, request.state)}`];
   if (clinician.languages.includes(request.language)) strengths.push(`speaks ${language}`);
@@ -144,8 +151,8 @@ export function explainTopMatch(audit: MatchAudit, clinician: Clinician | undefi
   const extras: string[] = [];
   if (needs.length) extras.push(`works with ${listOf(needs.map(needName))}`);
   if (request.gender_preference === clinician.gender) extras.push('matches your gender preference');
-  if (hours <= THRESHOLDS.availableWithinHours) {
-    extras.push(hours <= 24 ? 'had an opening within a day of your search' : 'had an opening within three days of your search');
+  if (soonness >= 0.7) {
+    extras.push(soonness >= 0.9 ? 'had an opening within a day of your search' : 'had an opening within three days of your search');
   }
   if (extras.length) sentences.push(`This clinician also ${listOf(extras)}.`);
 
@@ -158,7 +165,7 @@ export function explainTopMatch(audit: MatchAudit, clinician: Clinician | undefi
   if (!insured && request.insurance_provider !== 'self_pay') gaps.push(`they are not in network with ${insurer}`);
   if (missingNeeds.length) gaps.push(`${listOf(missingNeeds.map(needName))} is not among their listed focus areas`);
   if (!live) gaps.push('we could not confirm appointment times');
-  else if (!(hours <= THRESHOLDS.availableWithinHours)) gaps.push(`there was no opening in the next ${THRESHOLDS.availableWithinHours} hours`);
+  else if (soonness < 0.7) gaps.push(`there was no opening in the next ${THRESHOLDS.availableWithinHours} hours`);
   const timeFit = factor('time_fit');
   if (live && request.preferred_time_slots.length && timeFit && timeFit.raw < 1) {
     gaps.push('not all of your preferred times had openings this week');

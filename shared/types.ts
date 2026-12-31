@@ -17,6 +17,8 @@ export interface MatchRequest {
   urgency_level: Urgency;
   /** Preferences the patient explicitly agreed to set aside. Nothing is relaxed without this. */
   allow_relaxing?: RelaxedPreference[];
+  /** Clinicians the patient does not want to see again, for example after a safety report. */
+  exclude_clinician_ids?: string[];
   /** Random per visit. Lets repeated searches in one visit count as a single exposure. */
   session_id?: string;
 }
@@ -68,6 +70,8 @@ export interface MatchedClinician {
   /** True when there is an opening within 72 hours. */
   available: boolean;
   in_network: boolean;
+  /** False only when the patient listed needs and this clinician covers none of them. */
+  covers_needs: boolean;
   next_opening: string | null;
   openings: Slot[]; // up to 6 in time order: the next opening plus preferred windows first
   overlapping_attributes: string[]; // human-readable, e.g. 'Speaks Spanish'
@@ -205,7 +209,8 @@ export type SwitchDecision =
 export interface SwitchResponse {
   decision: SwitchDecision;
   message: string;
-  care_navigation_alerted: boolean;
+  /** A person should follow up. The prototype logs this; it notifies nobody. */
+  needs_care_navigation: boolean;
 }
 
 export interface ApiError {

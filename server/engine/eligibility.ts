@@ -33,6 +33,9 @@ export function findEligible(
     return !!load && load.active_patients < load.capacity;
   });
 
+  const excluded = request.exclude_clinician_ids ?? [];
+  if (excluded.length) base = narrow(base, 'Not excluded by the patient', (c) => !excluded.includes(c.id));
+
   const gender = request.gender_preference;
   const speaks = (c: Clinician) => c.languages.includes(request.language);
   let eligible = narrow(base, `Speaks ${labelOf(LANGUAGES, request.language)}`, speaks);

@@ -15,6 +15,6 @@ describe('switch policy', () => {
     ['one poor session', rated(1), 'try_second_session', false],
     ['two mixed sessions', rated(2, 3), 'try_second_session', false],
   ])('%s', (_name, feedback, decision, alerted) => {
-    expect(decideSwitch(feedback)).toMatchObject({ decision, care_navigation_alerted: alerted });
+    expect(decideSwitch(feedback)).toMatchObject({ decision, needs_care_navigation: alerted });
   });
 });
