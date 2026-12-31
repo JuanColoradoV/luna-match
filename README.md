@@ -6,7 +6,7 @@ A clinician matching engine for women's mental health care, built for the LunaJo
 It takes a patient's intake answers, returns a ranked list with a score and plain-language reasons, and records how each ranking was reached.
 All clinicians and schedules are fictional. Please do not enter real health information.
 
-**Live demo:** https://luna-match.onrender.com (free hosting: the first load can take about a minute)
+**Live demo:** https://luna-match.onrender.com
 
 The free host sleeps after 15 minutes without traffic. The first visit after that takes about a minute to wake it.
 
@@ -16,7 +16,7 @@ The free host sleeps after 15 minutes without traffic. The first visit after tha
 
 Scores and appointment times are computed against the current clock, so numbers change during the day. The behaviour below does not.
 
-**1. Urgent therapy in Spanish (about 1 minute).** On the start page choose:
+**1. Urgent therapy in Spanish (about 1 minute).** Three short steps ask for:
 
 | Question | Answer |
 |---|---|
@@ -29,11 +29,11 @@ Scores and appointment times are computed against the current clock, so numbers 
 | When | Evenings |
 | How soon | As soon as possible |
 
-Select **Show my matches**. Expect four clinicians: three under "In your network", with Mariana Solís first, and Marcus Bell under "Outside your network". Open **Why this match?** on the top card.
+Select **Show my matches**. Expect four clinicians: Mariana Solís as the recommendation, two other options in network, and Marcus Bell under "Outside your network". Open **Why Mariana?** for the full reasons, or **See times** on any other clinician.
 
-**2. Medication hides clinical needs (20 seconds).** Change the care type to **Medication**. The needs question disappears and needs play no part in the ranking. On a narrow screen, use **Edit**, then **Update matches**.
+**2. Medication hides clinical needs (20 seconds).** Select **Change answers** and choose **Medication**. The needs question disappears and needs play no part in the ranking. Select **Update matches**.
 
-**3. Consent before relaxing a preference (30 seconds).** Choose Therapy, state **Alaska**, language **English**, clinician gender **Man**. No one meets every preference, so no one is shown. Select **Include clinicians of any gender (3 available)**. The results appear with a note of what you chose, and an **Undo** button.
+**3. Consent before relaxing a preference (30 seconds).** Use **Change answers** again: Therapy, state **Alaska**, language **English**, clinician gender **Man**. No one meets every preference, so no one is shown. Select **Include clinicians of any gender**. The results appear with a note of what you chose, and an **Undo** button.
 
 **4. Ops view and an outage (40 seconds).** Select **For reviewers: internal ops view** in the footer. Open **Simulator**, keep "Postpartum therapy in Texas, urgent", and turn on **Schedule system outage**. Availability and time fit drop to weight 0, the other weights are rescaled, and candidates are still ranked. This is a what-if: it changes nothing live. The **Audit log** tab shows the funnel, rules and points behind your earlier matches.
 
