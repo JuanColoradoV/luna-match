@@ -22,6 +22,7 @@ interface PatientValue {
   runMatch: (request: MatchRequest) => void;
   bookings: Booked[];
   addBooking: (booking: Booked) => void;
+  removeBooking: (confirmationId: string) => void;
   excludeClinician: (id: string, name: string) => void;
 }
 
@@ -63,6 +64,11 @@ export function PatientProvider({ children }: { children: ReactNode }) {
 
   const addBooking = useCallback((booking: Booked) => setBookings((all) => [...all, booking]), []);
 
+  const removeBooking = useCallback(
+    (confirmationId: string) => setBookings((all) => all.filter((b) => b.confirmation_id !== confirmationId)),
+    [],
+  );
+
   const excludeClinician = useCallback((id: string, name: string) => {
     setIntake((current) =>
       current.excluded.some((c) => c.id === id)
@@ -82,9 +88,10 @@ export function PatientProvider({ children }: { children: ReactNode }) {
       runMatch,
       bookings,
       addBooking,
+      removeBooking,
       excludeClinician,
     }),
-    [intake, matches, loading, error, fieldErrors, runMatch, bookings, addBooking, excludeClinician],
+    [intake, matches, loading, error, fieldErrors, runMatch, bookings, addBooking, removeBooking, excludeClinician],
   );
 
   return <PatientContext.Provider value={value}>{children}</PatientContext.Provider>;

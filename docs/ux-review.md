@@ -30,7 +30,7 @@ How the patient flow was checked, what was wrong and what changed. This was a st
 
 | Check | Result |
 |---|---|
-| Engine and API tests | 103 of 103 |
+| Engine and API tests | 104 of 104 |
 | Flow checks, Chrome | 46 of 46 |
 | Flow checks, WebKit | 46 of 46 |
 | Automated WCAG A and AA checks (axe) on the screens in those flows | No violations |
@@ -46,3 +46,5 @@ How the patient flow was checked, what was wrong and what changed. This was a st
 - Test with a screen reader and on physical phones.
 - The ops tables scroll sideways on phones. They were designed for a laptop.
 - Collect contact details at booking, with a way to join, reschedule and cancel.
+
+A later round with four simulated personas is in [persona walkthroughs](persona-walkthroughs.md).

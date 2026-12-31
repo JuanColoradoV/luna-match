@@ -72,6 +72,8 @@ export interface MatchedClinician {
   in_network: boolean;
   /** False only when the patient listed needs and this clinician covers none of them. */
   covers_needs: boolean;
+  /** Preferred times with an opening in the coming week. Empty when none, or when none were asked for. */
+  matched_times: TimeSlot[];
   next_opening: string | null;
   openings: Slot[]; // up to 6 in time order: the next opening plus preferred windows first
   overlapping_attributes: string[]; // human-readable, e.g. 'Speaks Spanish'

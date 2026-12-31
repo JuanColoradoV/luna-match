@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import type { MatchResponse } from '../../shared/types.ts';
+import type { ClinicianLoadRow, MatchResponse } from '../../shared/types.ts';
 import { buildApp, privateLogger, type AppOptions } from '../app.ts';
 import { FailingScheduleSource } from '../schedule.ts';
 import { NOW, request } from './fixtures.ts';
@@ -333,5 +333,26 @@ describe('privacy', () => {
     const text = lines.join('');
     expect(text).toContain('/api/match/explain');
     for (const secret of ['203.0.113.9', match_id, 'trauma', 'aetna']) expect(text).not.toContain(secret);
+  });
+});
+
+describe('DELETE /appointments/:id', () => {
+  it('frees the time and the caseload so the patient can choose again', async () => {
+    const match = await doMatch();
+    const top = match.results[0]!;
+    const load = async () =>
+      get('/api/ops/load').then(
+        (r) => r.json<{ clinicians: ClinicianLoadRow[] }>().clinicians.find((c) => c.clinician_id === top.clinician_id)!.active_patients,
+      );
+    const start = await load();
+    const book = () =>
+      post('/api/appointments', { match_id: match.match_id, clinician_id: top.clinician_id, slot_start: top.openings[0]!.start });
+    const { confirmation_id } = (await book()).json<{ confirmation_id: string }>();
+    expect(await load()).toBe(start + 1);
+    const cancel = () => app.inject({ method: 'DELETE', url: `/api/appointments/${confirmation_id}` });
+    expect((await cancel()).statusCode).toBe(200);
+    expect(await load()).toBe(start);
+    expect((await cancel()).statusCode).toBe(404);
+    expect((await book()).statusCode).toBe(201);
   });
 });

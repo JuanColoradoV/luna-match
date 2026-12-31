@@ -23,9 +23,11 @@ const availability = (match: MatchedClinician, status: ScheduleStatus, timeZone:
 interface MatchRowProps extends MatchProps {
   /** Only where the group heading does not already say it. */
   showNetwork: boolean;
+  /** What this clinician covers of what the patient asked for. */
+  fits: string[];
 }
 
-export function MatchRow({ match, matchId, timezone, scheduleStatus, onRefresh, cost, showNetwork }: MatchRowProps) {
+export function MatchRow({ match, matchId, timezone, scheduleStatus, onRefresh, cost, showNetwork, fits }: MatchRowProps) {
   const [open, setOpen] = useState(false);
   const uid = useId();
 
@@ -35,6 +37,7 @@ export function MatchRow({ match, matchId, timezone, scheduleStatus, onRefresh, 
       <div className="match-row-identity">
         <h3 id={`${uid}-name`}>{match.full_name}</h3>
         <Identity match={match} />
+        {fits.length > 0 && <p className="match-row-when">{fits.join(' · ')}</p>}
         <p className="match-row-when">
           {availability(match, scheduleStatus, timezone)}
           {showNetwork && (match.in_network ? ' · In network' : ' · Not in network')}

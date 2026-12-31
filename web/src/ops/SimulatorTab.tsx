@@ -16,6 +16,8 @@ const PRESETS: { label: string; weights: Weights }[] = [
   { label: 'Balance caseloads', weights: { availability: 10, insurance: 15, specialty: 10, load: 60, time_fit: 5 } },
 ];
 
+const loadCaseloads = (signal: AbortSignal) => api.opsLoad(signal);
+
 async function loadLatest(signal: AbortSignal): Promise<{ request: MatchRequest | null }> {
   const [latest] = await api.opsMatches(signal);
   return { request: latest ? (await api.opsMatch(latest.match_id, signal)).request : null };
@@ -24,6 +26,7 @@ async function loadLatest(signal: AbortSignal): Promise<{ request: MatchRequest 
 export function SimulatorTab() {
   const config = useLoad(loadConfig);
   const latest = useLoad(loadLatest);
+  const caseloads = useLoad(loadCaseloads);
   const [source, setSource] = useState(EXAMPLES[0]?.id ?? '');
   const [weights, setWeights] = useState<Weights | null>(null);
   const [outage, setOutage] = useState(false);
@@ -43,6 +46,7 @@ export function SimulatorTab() {
     );
   }
 
+  const fullness = new Map(caseloads.data?.clinicians.map((c) => [c.clinician_id, c.utilization]));
   const allZero = FACTORS.every((factor) => current[factor.id] === 0);
 
   return (
@@ -72,6 +76,12 @@ export function SimulatorTab() {
                 .join(' · ')}
             </p>
           )}
+
+          <label className="switch">
+            <input type="checkbox" role="switch" checked={outage} onChange={() => setOutage(!outage)} />
+            <span className="switch-track" aria-hidden="true" />
+            Simulate a schedule outage
+          </label>
 
           <fieldset className="field">
             <legend>Weights</legend>
@@ -116,19 +126,13 @@ export function SimulatorTab() {
               Reset to live weights
             </button>
           </fieldset>
-
-          <label className="switch">
-            <input type="checkbox" role="switch" checked={outage} onChange={() => setOutage(!outage)} />
-            <span className="switch-track" aria-hidden="true" />
-            Simulate a schedule outage
-          </label>
         </form>
 
         <div className="sim-results">
           {allZero ? (
             <p className="empty">Give at least one factor a weight above zero to rank candidates.</p>
           ) : request ? (
-            <Comparison request={request} weights={current} outage={outage} />
+            <Comparison request={request} weights={current} outage={outage} caseloads={fullness} />
           ) : (
             <Skeleton label="Loading the request" />
           )}
@@ -138,7 +142,15 @@ export function SimulatorTab() {
   );
 }
 
-function Comparison({ request, weights, outage }: { request: MatchRequest; weights: Weights; outage: boolean }) {
+interface ComparisonProps {
+  request: MatchRequest;
+  weights: Weights;
+  outage: boolean;
+  /** Share of capacity in use, by clinician. Empty until it loads. */
+  caseloads: Map<string, number>;
+}
+
+function Comparison({ request, weights, outage, caseloads }: ComparisonProps) {
   const [data, setData] = useState<SimulateResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -182,6 +194,13 @@ function Comparison({ request, weights, outage }: { request: MatchRequest; weigh
     );
   }
 
+  /** Whether the change sends this request to people with more room. */
+  const topThree = (ranked: ScoredCandidate[]): number | null => {
+    const shares = ranked.slice(0, 3).map((c) => caseloads.get(c.clinician_id));
+    if (shares.length === 0 || shares.some((share) => share === undefined)) return null;
+    return Math.round((shares.reduce<number>((sum, share) => sum + (share ?? 0), 0) / shares.length) * 100);
+  };
+  const share = (id: string) => (caseloads.has(id) ? `${Math.round((caseloads.get(id) ?? 0) * 100)}%` : '');
   const before = new Map(data.baseline.map((c) => [c.clinician_id, c]));
   const after = new Set(data.simulated.map((c) => c.clinician_id));
   const dropped = data.baseline.filter((c) => !after.has(c.clinician_id));
@@ -193,10 +212,18 @@ function Comparison({ request, weights, outage }: { request: MatchRequest; weigh
       <p className="effective">
         Weights in use, after adjusting for urgency and factors that do not apply:{' '}
         {FACTORS.map((f) => `${f.label} ${points(data.effective_weights[f.id])}`).join(', ')}.
-        {data.schedule_status === 'unavailable' && ' Schedule unavailable.'}
       </p>
+      {data.schedule_status === 'unavailable' && (
+        <p>
+          <strong>During an outage</strong> patients still get this ranked list, without times. They cannot book until the
+          schedule is back.
+        </p>
+      )}
       <p role="status" className="meta">
         {moved === 0 ? 'No positions change.' : `${moved} of ${data.simulated.length + dropped.length} positions differ.`}
+        {topThree(data.baseline) !== null &&
+          topThree(data.simulated) !== null &&
+          ` Average caseload of the first three: ${topThree(data.baseline)}% before, ${topThree(data.simulated)}% after. This is one request, not a forecast.`}
       </p>
       {data.simulated.length === 0 && dropped.length === 0 ? (
         <p className="empty">Nobody is eligible for this request. Choose another one to replay.</p>
@@ -210,6 +237,9 @@ function Comparison({ request, weights, outage }: { request: MatchRequest; weigh
                 </th>
                 <th scope="col">Clinician</th>
                 <th scope="col">Change</th>
+                <th scope="col" className="num">
+                  Caseload
+                </th>
                 <th scope="col" className="num col-before">
                   Before
                 </th>
@@ -231,6 +261,7 @@ function Comparison({ request, weights, outage }: { request: MatchRequest; weigh
                     <td>
                       <Change before={was} after={c} />
                     </td>
+                    <td className="num">{share(c.clinician_id)}</td>
                     <td className="num col-before">{was?.rank ?? 'None'}</td>
                     <td className="num col-before">{was?.score ?? 'None'}</td>
                     <td className="num">
@@ -250,6 +281,7 @@ function Comparison({ request, weights, outage }: { request: MatchRequest; weigh
                       Left the list
                     </span>
                   </td>
+                  <td className="num">{share(c.clinician_id)}</td>
                   <td className="num col-before">{c.rank}</td>
                   <td className="num col-before">{c.score}</td>
                   <td className="num">

@@ -11,6 +11,12 @@ export const FACTORS: { id: Factor; label: string }[] = [
   { id: 'time_fit', label: 'Time fit' },
 ];
 
+/** Turns a rule id such as `in_network_first` into words. */
+export const ruleName = (id: string): string => {
+  const words = id.replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
 export const points = (value: number): string => String(Math.round(value * 10) / 10);
 
 export function describeRequest(request: MatchRequest): [string, string][] {

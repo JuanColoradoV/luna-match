@@ -3,6 +3,7 @@ import { CLINICAL_NEEDS, GENDERS, INSURERS, LANGUAGES, SELF_PAY, STATES, TIME_SL
 import type { AppointmentType, Urgency } from '../../../shared/types.ts';
 import { Choice } from '../components/Choice.tsx';
 import { FieldError } from '../components/Feedback.tsx';
+import { selfPayPrice } from './Results.tsx';
 import { answer, validate, type IntakeErrors, type IntakeState, type IntakeStep } from './intake.ts';
 
 const CARE_TYPES: { value: AppointmentType; label: string; hint: string }[] = [
@@ -82,6 +83,10 @@ export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy,
             <FieldError id={errorId('appointment_type')} message={errorFor('appointment_type')} />
           </fieldset>
 
+          {value.appointment_type === 'medication' && (
+            <p className="meta">You can talk about your symptoms with the prescriber at the visit.</p>
+          )}
+
           {value.appointment_type !== 'medication' && (
             <fieldset className="field">
               <legend>
@@ -106,6 +111,7 @@ export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy,
       )}
 
       {shows(2) && (
+        <>
         <div className="field-grid">
           <SelectField
             label="State you are in"
@@ -128,6 +134,15 @@ export function IntakeForm({ value, onChange, step, onSubmit, submitLabel, busy,
             errorId={errorId('insurance_provider')}
           />
         </div>
+        <p className="meta">
+          State not listed? This demo covers {STATES.length} states and districts, so we cannot match you there yet.
+        </p>
+        {value.insurance_provider === 'self_pay' && value.appointment_type && (
+          <p>
+            <strong>Without insurance: {selfPayPrice({ appointment_type: value.appointment_type })}.</strong>
+          </p>
+        )}
+        </>
       )}
 
       {shows(3) && (

@@ -15,7 +15,7 @@ export function decideSwitch(feedback: SwitchRequest['feedback']): SwitchRespons
   if (feedback.some((f) => f.reason === 'felt_unsafe')) {
     return reply(
       'care_navigation',
-      'We are so sorry. You do not need another session or more feedback to change clinicians. This is a demo, so nobody has been contacted and no report was sent. In the live service, a person on the care navigation team would reach out to you. If you are in immediate danger, call 911. You can also call or text 988 at any time.',
+      'We are so sorry. You do not need another session or more feedback to change clinicians. This is a demo, so nobody has been contacted and no report was sent. In the live service, a person on the care navigation team would contact you if you wanted that. If you are in immediate danger, call 911. You can also call or text 988 at any time.',
       true,
     );
   }

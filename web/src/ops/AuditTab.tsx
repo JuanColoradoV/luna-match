@@ -7,7 +7,7 @@ import { api } from '../api.ts';
 import { ErrorState, Skeleton, SlowServerNote } from '../components/Feedback.tsx';
 import { localStamp, plural } from '../format.ts';
 import { useLoad, useSlow } from '../hooks.ts';
-import { describeRequest, FACTORS, points } from './factors.ts';
+import { describeRequest, FACTORS, points, ruleName } from './factors.ts';
 
 const loadMatches = (signal: AbortSignal) => api.opsMatches(signal);
 const loadConfig = (signal: AbortSignal) => api.opsConfig(signal);
@@ -170,7 +170,7 @@ function RulesApplied({ audit, rules }: { audit: MatchAudit; rules: OpsConfig['r
         <ul className="rules">
           {applied.map((id) => (
             <li key={id}>
-              <code>{id}</code>
+              <strong>{ruleName(id)}</strong>
               <span>{rules.find((r) => r.id === id)?.description}</span>
               <span className="meta">
                 {plural(audit.candidates.filter((c) => c.rules_applied.includes(id)).length, 'candidate')}
@@ -260,7 +260,7 @@ function Candidates({ audit }: { audit: MatchAudit }) {
                         {points(c.factors.find((f) => f.factor === factor.id)?.points ?? 0)}
                       </td>
                     ))}
-                    <td className="rule-ids">{c.rules_applied.join(', ') || 'None'}</td>
+                    <td className="rule-ids">{c.rules_applied.map(ruleName).join(', ') || 'None'}</td>
                   </tr>
                   {expanded && (
                     <tr className="detail-row">
@@ -268,8 +268,8 @@ function Candidates({ audit }: { audit: MatchAudit }) {
                         <ul>
                           {c.factors.map((f) => (
                             <li key={f.factor}>
-                              <strong>{FACTORS.find((x) => x.id === f.factor)?.label}:</strong> {f.detail} (raw{' '}
-                              {Math.round(f.raw * 100) / 100} × weight {points(f.weight)})
+                              <strong>{FACTORS.find((x) => x.id === f.factor)?.label}:</strong> {f.detail} ({points(f.points)} of{' '}
+                              {points(f.weight)} points)
                             </li>
                           ))}
                         </ul>

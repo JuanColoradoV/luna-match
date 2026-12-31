@@ -169,6 +169,10 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
       return { slots: slots[id] ?? [] };
     });
 
+    api.delete<{ Params: { id: string } }>('/appointments/:id', async (req, reply) =>
+      store.cancel(req.params.id) ? { cancelled: true } : notFound(reply, 'We could not find that booking.'),
+    );
+
     api.post('/appointments', async (req, reply) => {
       const body = appointmentSchema.parse(req.body);
       const audit = store.audit(body.match_id);

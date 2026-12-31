@@ -87,7 +87,7 @@ export function scoreFactors(
     }),
     load: () => ({
       raw: Math.max(0, 1 - loadValue(load)),
-      detail: `${load.active_patients} of ${load.capacity} active patients, shown in the top ${THRESHOLDS.exposureTopN} ${load.match_count} times in ${THRESHOLDS.exposureWindowHours} hours`,
+      detail: `${load.active_patients} of ${load.capacity} active patients. In the top ${THRESHOLDS.exposureTopN} of ${load.match_count} searches in the last ${THRESHOLDS.exposureWindowHours} hours`,
     }),
     time_fit: () => ({
       raw: windows.length / request.preferred_time_slots.length,

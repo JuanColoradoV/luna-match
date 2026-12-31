@@ -1,6 +1,6 @@
 import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
-import { CLINICAL_NEEDS, INSURERS, LANGUAGES, STATES, labelOf } from '../../../shared/options.ts';
+import { CLINICAL_NEEDS, INSURERS, LANGUAGES, STATES, TIME_SLOTS, labelOf } from '../../../shared/options.ts';
 import type { MatchedClinician, MatchRequest, RelaxedPreference } from '../../../shared/types.ts';
 import { Notice } from '../components/Feedback.tsx';
 import { inSentence, listOf } from '../format.ts';
@@ -14,10 +14,10 @@ interface ResultsProps {
   onRelax: (allow: RelaxedPreference[]) => void;
 }
 
-const selfPayPrice = (request: MatchRequest): string =>
+export const selfPayPrice = (request: Pick<MatchRequest, 'appointment_type'>): string =>
   request.appointment_type === 'therapy'
-    ? 'therapy at $150 per session'
-    : 'medication support at $240 for the first visit and $150 for follow-ups';
+    ? '$150 per session'
+    : '$240 for the first visit and $150 for follow-ups';
 
 const languageName = (request: MatchRequest) => labelOf(LANGUAGES, request.language);
 
@@ -66,7 +66,7 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
     {
       id: 'out',
       title: 'Outside your network',
-      note: top?.in_network ? `LunaJoy lists ${selfPayPrice(request)}.` : '',
+      note: top?.in_network ? `You would pay ${selfPayPrice(request)}.` : '',
       items: grouped ? fits.filter((match) => !match.in_network) : [],
     },
     {
@@ -77,7 +77,7 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
         : [
             'They do not list the help you asked for.',
             grouped && notCovering.some((match) => !match.in_network)
-              ? `Outside your network, LunaJoy lists ${selfPayPrice(request)}.`
+              ? `Outside your network, you would pay ${selfPayPrice(request)}.`
               : '',
           ]
             .join(' ')
@@ -97,6 +97,24 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
             !(noneCovering && n.startsWith('None of these clinicians list the help')),
         );
 
+  // A preferred time only changes the order, so say plainly when the recommendation misses it.
+  const asked = request.preferred_time_slots;
+  const askedTimes = listOf(
+    asked.map((slot) => labelOf(TIME_SLOTS, slot).toLowerCase().replace(/s$/, '')),
+    'disjunction',
+  );
+  const withTimes = others.find((match) => match.covers_needs && match.matched_times.length > 0);
+  const timeCaution =
+    top && !scheduleDown && asked.length > 0 && top.matched_times.length === 0
+      ? [
+          `${top.full_name.split(' ')[0]} has no ${askedTimes} times this week.${
+            withTimes
+              ? ` ${withTimes.full_name} does${grouped && !withTimes.in_network ? ', outside your network' : ''}. See below.`
+              : ''
+          }`,
+        ]
+      : [];
+
   const shared = {
     matchId: response.match_id,
     timezone: response.timezone,
@@ -104,15 +122,21 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
     onRefresh,
     cost: (match: MatchedClinician) =>
       grouped && match.in_network
-        ? `${labelOf(INSURERS, request.insurance_provider)} is in network. Your plan sets your cost, and we have not checked it.`
-        : `LunaJoy lists ${selfPayPrice(request)}.`,
+        ? `${labelOf(INSURERS, request.insurance_provider)} is in network. We have not checked your cost. Your plan can tell you.`
+        : `Price: ${selfPayPrice(request)}.`,
   };
 
   const rows = (items: MatchedClinician[]) =>
     items.length > 0 && (
       <ol className="match-list" start={items[0]?.rank}>
         {items.map((match) => (
-          <MatchRow key={match.clinician_id} match={match} showNetwork={grouped && !match.covers_needs} {...shared} />
+          <MatchRow key={match.clinician_id} match={match} showNetwork={grouped && !match.covers_needs}
+            fits={[
+              ...request.clinical_needs.filter((need) => match.specialties.includes(need)).map((need) => labelOf(CLINICAL_NEEDS, need)),
+              ...match.matched_times.map((slot) => labelOf(TIME_SLOTS, slot)),
+            ]}
+            {...shared}
+          />
         ))}
       </ol>
     );
@@ -120,7 +144,7 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
   return (
     <>
       {results.length > 0 && !grouped && (
-        <p className="results-price">Self-pay: LunaJoy lists {selfPayPrice(request)}.</p>
+        <p className="results-price">Price: {selfPayPrice(request)}.</p>
       )}
 
       {relaxed.length > 0 && (
@@ -168,7 +192,8 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
           key={top.clinician_id}
           match={top}
           cautions={[
-            ...(grouped && !top.in_network ? [`Outside your network. LunaJoy lists ${selfPayPrice(request)}.`] : []),
+            ...timeCaution,
+            ...(grouped && !top.in_network ? [`Outside your network. You would pay ${selfPayPrice(request)}.`] : []),
           ]}
           {...shared}
         />

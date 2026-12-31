@@ -83,6 +83,8 @@ export const api = {
   slots: (clinicianId: string, signal?: AbortSignal) =>
     get<{ slots: Slot[] }>(`/clinicians/${id(clinicianId)}/slots`, signal),
   book: (payload: AppointmentRequest) => post<Appointment>('/appointments', payload),
+  cancel: (confirmationId: string) =>
+    request<{ cancelled: boolean }>(`/appointments/${id(confirmationId)}`, { method: 'DELETE' }),
   switchCheck: (payload: SwitchRequest) => post<SwitchResponse>('/switch', payload),
   opsConfig: (signal?: AbortSignal) => get<OpsConfig>('/ops/config', signal),
   opsMatches: (signal?: AbortSignal) => get<unknown>('/ops/matches', signal).then(toSummaries),

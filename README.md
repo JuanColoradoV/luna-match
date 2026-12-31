@@ -194,6 +194,8 @@ curl -s -X POST http://localhost:3001/api/appointments \
   "slot_start": "2026-12-31T23:00:00.000Z", "duration_minutes": 50 }
 ```
 
+`DELETE /api/appointments/<confirmation_id>` cancels it and frees the time.
+
 A taken slot returns 409 `slot_unavailable`. A second booking from the same match returns 409 `already_booked`.
 
 ### Switch
@@ -285,7 +287,7 @@ Status: **Done**, **Mocked** (works against stand-in data), **Partial**, **Futur
 | Bonus: `GET /match/explain` | Done | Deterministic text templates, not a language model |
 | Bonus: React UI for intake and matching | Done | `web/` |
 | Bonus: external scheduling API | Mocked | In-process mock behind `ScheduleSource`, not a network API |
-| Bonus: tests | Done | `server/test/`, 103 tests at the time of writing |
+| Bonus: tests | Done | `server/test/`, 104 tests at the time of writing |
 
 ## Project structure
 
@@ -310,4 +312,5 @@ docs/        Architecture, matching logic, product decisions
 - [Matching logic](docs/matching-logic.md): formula, rules, worked example, schemas
 - [Architecture](docs/architecture.md): components, data flow, stack, path to production
 - [HIPAA readiness](docs/hipaa-readiness.md): what is in place, what is missing, and the order to close it
+- [Persona walkthroughs](docs/persona-walkthroughs.md): four simulated personas, what stopped them and what changed
 - [UX review](docs/ux-review.md): what was checked, what changed, what is still open

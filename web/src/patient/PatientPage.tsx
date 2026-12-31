@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { GENDERS, INSURERS, LANGUAGES, SELF_PAY, STATES, labelOf } from '../../../shared/options.ts';
+import { GENDERS, INSURERS, LANGUAGES, SELF_PAY, STATES, labelOf, TIME_SLOTS } from '../../../shared/options.ts';
 import type { MatchRequest, RelaxedPreference } from '../../../shared/types.ts';
 import { ErrorState, Skeleton, SlowServerNote } from '../components/Feedback.tsx';
 import { plural } from '../format.ts';
@@ -28,6 +28,7 @@ const summarize = (request: MatchRequest, relaxed: RelaxedPreference[] = []): st
     labelOf([...INSURERS, SELF_PAY], request.insurance_provider),
     request.language !== 'english' && !relaxed.includes('language') && labelOf(LANGUAGES, request.language),
     request.gender_preference && !relaxed.includes('gender') && labelOf(GENDERS, request.gender_preference),
+    ...request.preferred_time_slots.map((slot) => labelOf(TIME_SLOTS, slot)),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -185,7 +186,13 @@ export function PatientPage() {
           </h1>
           {lede && <p className="lede">{lede}</p>}
           {step === 1 && (
-            <p className="meta">This demo uses fictional clinicians. Please do not enter real health information.</p>
+            <>
+              <p className="meta">Demo with fictional clinicians. Reviewers can see answers, without names. Please do not enter real
+                health information.</p>
+              <p className="meta" lang="es">
+                ¿Prefiere sesiones en español? Puede elegirlo en el paso 3.
+              </p>
+            </>
           )}
         </div>
         {excludedNotes}

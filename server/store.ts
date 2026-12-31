@@ -184,6 +184,20 @@ export class Store {
     };
   }
 
+  /** Frees the time and the place in the caseload. False when there is nothing to cancel. */
+  cancel(confirmationId: string): boolean {
+    return this.db.transaction(() => {
+      const row = this.db
+        .prepare('DELETE FROM appointments WHERE confirmation_id = ? RETURNING clinician_id')
+        .get(confirmationId) as { clinician_id: string } | undefined;
+      if (!row) return false;
+      this.db
+        .prepare('UPDATE clinician_load SET active_patients = active_patients - 1 WHERE clinician_id = ?')
+        .run(row.clinician_id);
+      return true;
+    })();
+  }
+
   close() {
     this.db.close();
   }

@@ -80,6 +80,7 @@ export function toMatchedClinician(result: EngineResult, r: RankedClinician, now
     available: r.available,
     in_network: r.in_network,
     covers_needs: r.covers_needs,
+    matched_times: r.matched_windows,
     next_opening: r.next_opening,
     openings: openingsToShow(r),
     overlapping_attributes: overlappingAttributes(result.request, r),
