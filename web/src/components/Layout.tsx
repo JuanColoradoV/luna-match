@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { CrisisLine } from './CrisisLine.tsx';
-import { MoonPhase } from './MoonScore.tsx';
+import { LogoMark } from './Logo.tsx';
 
 export function Layout({ children }: { children: ReactNode }) {
   const isOps = useLocation().pathname === '/ops';
@@ -14,7 +14,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <header className="site-header">
         <div className="site-header-inner">
           <Link to="/" className="wordmark">
-            <MoonPhase fraction={0.3} size={28} />
+            <LogoMark size={32} />
             <span>LunaMatch</span>
           </Link>
           {isOps && (

@@ -143,27 +143,28 @@ export function explainTopMatch(audit: MatchAudit, clinician: Clinician | undefi
   // Raw availability tiers: 0.9 and up is within a day, 0.7 and up within three.
   const soonness = live ? (factor('availability')?.raw ?? 0) : 0;
 
-  const strengths = [`is licensed in ${labelOf(STATES, request.state)}`];
+  const firstName = clinician.full_name.split(' ')[0]!;
+  const strengths = [`licensed in ${labelOf(STATES, request.state)}`];
   if (clinician.languages.includes(request.language)) strengths.push(`speaks ${language}`);
   if (insured) strengths.push(`accepts ${insurer}`);
-  const sentences = [`${clinician.full_name} is your closest match: this clinician ${listOf(strengths)}.`];
+  const sentences = [`${clinician.full_name} is your closest match: ${strengths.length === 2 ? strengths.join(' and ') : listOf(strengths)}.`];
 
   const extras: string[] = [];
-  if (needs.length) extras.push(`works with ${listOf(needs.map(needName))}`);
+  if (needs.length) extras.push(`focuses on ${listOf(needs.map(needName))}`);
   if (request.gender_preference === clinician.gender) extras.push('matches your gender preference');
   if (soonness >= 0.7) {
     extras.push(soonness >= 0.9 ? 'had an opening within a day of your search' : 'had an opening within three days of your search');
   }
-  if (extras.length) sentences.push(`This clinician also ${listOf(extras)}.`);
+  if (extras.length) sentences.push(`${firstName} also ${extras.length === 2 ? extras.join(', and ') : listOf(extras)}.`);
 
   const gaps: string[] = [];
   if (!clinician.languages.includes(request.language)) gaps.push(`sessions would not be in ${language}`);
   if (request.gender_preference && request.gender_preference !== clinician.gender) {
     const noun = genderNoun(request.gender_preference);
-    gaps.push(`this clinician is not a ${request.gender_preference === 'non_binary' ? `${noun} clinician` : noun}`);
+    gaps.push(`${firstName} is not a ${request.gender_preference === 'non_binary' ? `${noun} clinician` : noun}`);
   }
-  if (!insured && request.insurance_provider !== 'self_pay') gaps.push(`they are not in network with ${insurer}`);
-  if (missingNeeds.length) gaps.push(`${listOf(missingNeeds.map(needName))} is not among their listed focus areas`);
+  if (!insured && request.insurance_provider !== 'self_pay') gaps.push(`${firstName} is not in network with ${insurer}`);
+  if (missingNeeds.length) gaps.push(`${listOf(missingNeeds.map(needName))} ${missingNeeds.length === 1 ? 'is' : 'are'} not among the focus areas listed`);
   if (!live) gaps.push('we could not confirm appointment times');
   else if (soonness < 0.7) gaps.push(`there was no opening in the next ${THRESHOLDS.availableWithinHours} hours`);
   const timeFit = factor('time_fit');

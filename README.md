@@ -1,3 +1,5 @@
+<img src="docs/images/logo.svg" alt="" width="72" height="72">
+
 # LunaMatch
 
 A clinician matching engine for women's mental health care, built for the LunaJoy product challenge.
@@ -143,7 +145,7 @@ curl -s http://localhost:3001/api/match/explain
 {
   "match_id": "m_15358391-d89a-41b2-a9ab-e052bce42012",
   "clinician_id": "c01",
-  "explanation": "Mariana Solís is your closest match: this clinician is licensed in Texas, speaks Spanish, and accepts Aetna. This clinician also works with trauma and anxiety and had an opening within a day of your search. Everything you asked for lines up."
+  "explanation": "Mariana Solís is your closest match: licensed in Texas, speaks Spanish, and accepts Aetna. Mariana also focuses on trauma and anxiety, and had an opening within a day of your search. Everything you asked for lines up."
 }
 ```
 
