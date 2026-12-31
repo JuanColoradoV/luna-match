@@ -34,6 +34,27 @@ const sendError = (reply: FastifyReply, status: number, error: string, message: 
   reply.code(status).send({ error, message, ...(fields && { fields }) } satisfies ApiError);
 const notFound = (reply: FastifyReply, message: string) => sendError(reply, 404, 'not_found', message);
 
+const SECURITY_HEADERS = {
+  'content-security-policy':
+    "default-src 'self'; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'strict-transport-security': 'max-age=31536000',
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'no-referrer',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+  'x-robots-tag': 'noindex',
+};
+
+/** Request logs keep the route pattern only: no IP address, query string or ids. */
+export const privateLogger = {
+  serializers: {
+    req: (req: { method?: string; routeOptions?: { url?: string } }) => ({
+      method: req.method,
+      route: req.routeOptions?.url ?? 'unmatched',
+    }),
+  },
+};
+
 export function buildApp(options: AppOptions = {}): FastifyInstance {
   const clock = options.clock ?? (() => new Date());
   const store = new Store(options.dbPath ?? ':memory:', clock());
@@ -41,6 +62,13 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     options.scheduleSource ?? new MockScheduleSource((id, slot) => store.overlapsBooking(id, slot), clock());
   const app = Fastify({ logger: options.logger ?? false });
   app.addHook('onClose', async () => store.close());
+  app.addHook('onSend', async (req, reply) => {
+    reply.headers(SECURITY_HEADERS);
+    // Answers about care must not stay in a shared or browser cache.
+    if (!reply.getHeader('content-type')?.toString().match(/html|javascript|css|font|image/)) {
+      reply.header('cache-control', 'no-store');
+    }
+  });
 
   /** null means the scheduling system is down or too slow; matching carries on without it. */
   async function openSlots(source: ScheduleSource, ids: string[], now: Date): Promise<Record<string, Slot[]> | null> {

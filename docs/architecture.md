@@ -128,9 +128,11 @@ In a real service, intake answers (state, insurance, clinical needs) linked to a
 
 - Collect only what matching needs, and show it only to roles that need it.
 - Put BAAs in place for hosting, database, logging and analytics vendors.
-- Keep health data out of URLs and logs. Today request logs record URLs, which include `match_id` on the explain route, but not request bodies.
+- Keep health data out of URLs and logs. The app's own request logs record only the method, route and status: no IP address, ids or answers. The hosting provider keeps its own network logs.
 - Encrypt data, control and log access, and define retention and deletion, including how deletion requests work with an append-only audit.
 - Have privacy, legal and clinical owners review the design.
+
+The gaps and the order to close them are in [HIPAA readiness](hipaa-readiness.md).
 
 ## Known limits
 

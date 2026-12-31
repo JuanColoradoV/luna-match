@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import type { MatchResponse } from '../../shared/types.ts';
-import { buildApp, type AppOptions } from '../app.ts';
+import { buildApp, privateLogger, type AppOptions } from '../app.ts';
 import { FailingScheduleSource } from '../schedule.ts';
 import { NOW, request } from './fixtures.ts';
 
@@ -311,5 +311,27 @@ describe('web app hosting', () => {
     app = start({ webDir: join(dir, 'missing') });
     expect((await get('/health')).statusCode).toBe(200);
     expect((await page('/ops')).statusCode).toBe(404);
+  });
+});
+
+describe('privacy', () => {
+  it('sends security headers and never caches answers', async () => {
+    const res = await post('/api/match', request());
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+  });
+
+  it('logs no IP address, ids or answers', async () => {
+    const lines: string[] = [];
+    const logged = start({ logger: { ...privateLogger, stream: { write: (line: string) => void lines.push(line) } } });
+    const { match_id } = (
+      await logged.inject({ method: 'POST', url: '/api/match', payload: request(), remoteAddress: '203.0.113.9' })
+    ).json<MatchResponse>();
+    await logged.inject({ method: 'GET', url: `/api/match/explain?match_id=${match_id}`, remoteAddress: '203.0.113.9' });
+    await logged.close();
+    const text = lines.join('');
+    expect(text).toContain('/api/match/explain');
+    for (const secret of ['203.0.113.9', match_id, 'trauma', 'aetna']) expect(text).not.toContain(secret);
   });
 });

@@ -6,6 +6,8 @@ A clinician matching engine for women's mental health care, built for the LunaJo
 It takes a patient's intake answers, returns a ranked list with a score and plain-language reasons, and records how each ranking was reached.
 All clinicians and schedules are fictional. Please do not enter real health information.
 
+This is a prototype by a candidate, not a LunaJoy service. It is not HIPAA compliant, does not provide care, and must not be used with real patients. See [HIPAA readiness](docs/hipaa-readiness.md).
+
 **Live demo:** https://luna-match.onrender.com
 
 The free host sleeps after 15 minutes without traffic. A scheduled GitHub Action visits it to keep it awake, but if it is asleep the first visit takes about a minute.
@@ -283,7 +285,7 @@ Status: **Done**, **Mocked** (works against stand-in data), **Partial**, **Futur
 | Bonus: `GET /match/explain` | Done | Deterministic text templates, not a language model |
 | Bonus: React UI for intake and matching | Done | `web/` |
 | Bonus: external scheduling API | Mocked | In-process mock behind `ScheduleSource`, not a network API |
-| Bonus: tests | Done | `server/test/`, 101 tests at the time of writing |
+| Bonus: tests | Done | `server/test/`, 103 tests at the time of writing |
 
 ## Project structure
 
@@ -307,4 +309,5 @@ docs/        Architecture, matching logic, product decisions
 - [Product decisions](docs/product-decisions.md): problem, choices and trade-offs, metrics, rollout, roadmap
 - [Matching logic](docs/matching-logic.md): formula, rules, worked example, schemas
 - [Architecture](docs/architecture.md): components, data flow, stack, path to production
+- [HIPAA readiness](docs/hipaa-readiness.md): what is in place, what is missing, and the order to close it
 - [UX review](docs/ux-review.md): what was checked, what changed, what is still open

@@ -30,7 +30,7 @@ How the patient flow was checked, what was wrong and what changed. This was a st
 
 | Check | Result |
 |---|---|
-| Engine tests | 101 of 101 |
+| Engine and API tests | 103 of 103 |
 | Flow checks, Chrome | 46 of 46 |
 | Flow checks, WebKit | 46 of 46 |
 | Automated WCAG A and AA checks (axe) on the screens in those flows | No violations |
