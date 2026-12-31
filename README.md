@@ -8,7 +8,7 @@ All clinicians and schedules are fictional. Please do not enter real health info
 
 **Live demo:** https://luna-match.onrender.com
 
-The free host sleeps after 15 minutes without traffic. The first visit after that takes about a minute to wake it.
+The free host sleeps after 15 minutes without traffic. A scheduled GitHub Action visits it to keep it awake, but if it is asleep the first visit takes about a minute.
 
 ![Ranked matches with scores and reasons](docs/images/results.png)
 

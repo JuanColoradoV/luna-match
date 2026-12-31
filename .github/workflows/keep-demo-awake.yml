@@ -1,0 +1,17 @@
+name: Keep demo awake
+
+# The free host sleeps after 15 minutes without traffic. This visits it so reviewers do not wait.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Visit the health check
+        run: curl --fail --silent --show-error --max-time 90 --retry 3 --retry-all-errors https://luna-match.onrender.com/health
