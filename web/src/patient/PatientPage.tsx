@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GENDERS, INSURERS, LANGUAGES, SELF_PAY, STATES, labelOf } from '../../../shared/options.ts';
 import type { MatchRequest, RelaxedPreference } from '../../../shared/types.ts';
 import { ErrorState, Skeleton, SlowServerNote } from '../components/Feedback.tsx';
-import { listOf, plural } from '../format.ts';
+import { plural } from '../format.ts';
 import { useMediaQuery, useSlow } from '../hooks.ts';
 import { Appointments } from './Appointments.tsx';
 import { IntakeForm } from './IntakeForm.tsx';
@@ -107,15 +107,36 @@ export function PatientPage() {
           ? `${plural(count, 'match', 'matches')} shown`
           : '';
 
-  const excluded = intake.excluded.filter((c) => matches?.request.exclude_clinician_ids?.includes(c.id));
+  const allowAgain = (id: string) => {
+    const without = (state: IntakeState) => ({ ...state, excluded: state.excluded.filter((c) => c.id !== id) });
+    setIntake(without(intake));
+    setDraft(draft && without(draft));
+    // The button goes away with its note, so focus moves to the heading of whichever view is open.
+    headingRef.current?.focus();
+  };
+
+  const excludedNotes = intake.excluded.map((clinician) => (
+    <div className="excluded-note" key={clinician.id}>
+      <p>We will not show you {clinician.name} again during this visit.</p>
+      <button type="button" className="button button-secondary" onClick={() => allowAgain(clinician.id)}>
+        Undo<span className="sr-only">, show {clinician.name} again</span>
+      </button>
+    </div>
+  ));
 
   if (showForm) {
     return (
       <div className="intake-page">
         <div className="intake-main">
-          <h1>Find a clinician who fits</h1>
-          <p className="lede">A few questions, then clinicians licensed in your state, with the reasons for each match.</p>
+          <h1 ref={headingRef} tabIndex={-1}>
+            Find a clinician who fits
+          </h1>
+          <p className="lede">
+            Clinicians licensed in your state, with the reasons for each match. Only care type, state and insurance are
+            required.
+          </p>
           <p className="fiction-note">Clinicians are fictional. Please do not enter real health information.</p>
+          {excludedNotes}
           <IntakeForm
             value={draft ?? intake}
             onChange={draft ? setDraft : setIntake}
@@ -169,9 +190,7 @@ export function PatientPage() {
           />
         )}
         {loading && !matches && <Skeleton label="Finding matches" />}
-        {excluded.length > 0 && (
-          <p className="excluded-note">Not shown, at your request: {listOf(excluded.map((c) => c.name))}.</p>
-        )}
+        {excludedNotes}
         {matches && (
           <div className={stale ? 'results-body is-stale' : 'results-body'} inert={stale}>
             <Results matches={matches} onRefresh={() => run(matches.request)} onRelax={relax} />

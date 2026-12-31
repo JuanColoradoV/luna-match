@@ -9,6 +9,30 @@ export const dayIn = (iso: string, timeZone: string): string =>
 export const timeIn = (iso: string, timeZone: string): string =>
   format(iso, timeZone, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
 
+/** "9:00 AM" */
+export const clockIn = (iso: string, timeZone: string): string =>
+  format(iso, timeZone, { hour: 'numeric', minute: '2-digit' });
+
+/** "Central Time" with 'longGeneric', "CST" with 'short'. */
+export const zoneIn = (iso: string, timeZone: string, style: 'short' | 'longGeneric'): string =>
+  new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: style })
+    .formatToParts(new Date(iso))
+    .find((part) => part.type === 'timeZoneName')?.value ?? '';
+
+/** "2026-12-31" */
+const dateKey = (date: Date, timeZone: string): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+
+/** "Today, Thu, Dec 31", "Tomorrow, Fri, Jan 1", then "Mon, Jan 4", as the calendar reads in that zone. */
+export const dayHeading = (iso: string, timeZone: string, now = new Date()): string => {
+  const day = dateKey(new Date(iso), timeZone);
+  const today = dateKey(now, timeZone);
+  // Calendar arithmetic in UTC, so a clock change cannot skip or repeat a day.
+  const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const prefix = day === today ? 'Today, ' : day === tomorrow ? 'Tomorrow, ' : '';
+  return `${prefix}${dayIn(iso, timeZone)}`;
+};
+
 export const dateTimeIn = (iso: string, timeZone: string): string =>
   `${dayIn(iso, timeZone)} at ${timeIn(iso, timeZone)}`;
 

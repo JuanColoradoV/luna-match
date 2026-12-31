@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { CLINICAL_NEEDS, LANGUAGES, STATES, labelOf } from '../../../shared/options.ts';
 import type { MatchedClinician, MatchRequest, RelaxedPreference } from '../../../shared/types.ts';
 import { Notice } from '../components/Feedback.tsx';
-import { MoonPhase } from '../components/MoonScore.tsx';
 import { inSentence, listOf, plural } from '../format.ts';
 import { MatchRow } from './MatchRow.tsx';
 import type { Matches } from './PatientContext.tsx';
@@ -62,18 +61,31 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
       : [{ id: 'all', title: null, note: null, items: covering }]),
     {
       id: 'uncovered',
-      title: 'Does not list the help you asked for',
-      note:
+      title: 'Other clinicians',
+      note: [
+        'They do not list the help you asked for.',
         grouped && notCovering.some((match) => !match.in_network)
           ? `Outside your network you would pay the self-pay rate. LunaJoy lists ${selfPayPrice(request)}.`
-          : null,
+          : '',
+      ]
+        .join(' ')
+        .trim(),
       items: notCovering,
     },
   ].filter((group) => group.items.length > 0);
 
-  // The panels for "set aside" and "nobody matched" already say these, so do not say them twice.
+  const noneCovering = results.length > 0 && covering.length === 0;
+
+  // The "set aside" and "nobody matched" panels and the "Other clinicians" heading already say these,
+  // so do not say them twice.
   const notices =
-    results.length === 0 ? [] : response.notices.filter((n) => !(relaxed.length && n.startsWith('As you agreed')));
+    results.length === 0
+      ? []
+      : response.notices.filter(
+          (n) =>
+            !(relaxed.length && n.startsWith('As you agreed')) &&
+            !(noneCovering && n.startsWith('None of these clinicians list the help')),
+        );
 
   const shared = {
     matchId: response.match_id,
@@ -97,13 +109,9 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
       {results.length > 0 && (
         <div className="results-intro">
           <p className="results-count">
-            {plural(results.length, 'clinician')} licensed in {state}, closest fit first
-            {grouped && ' in each group'}.
+            {plural(results.length, 'clinician')} licensed in {state}.
           </p>
           {!grouped && <p>Self-pay: LunaJoy lists {selfPayPrice(request)}.</p>}
-          <p className="moon-key">
-            <MoonPhase fraction={0.7} size={16} />A fuller moon means a closer fit.
-          </p>
         </div>
       )}
 
@@ -145,30 +153,56 @@ export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
         const [first, ...rest] = group.items;
         if (!first) return null;
         const isTopGroup = index === 0;
+        // The recommendation needs no network heading of its own: the card already says "In network".
+        const headed = group.title && !(isTopGroup && group.id === 'in');
         return (
           <div className="group" key={group.id}>
-            {group.title && (
+            {headed && (
               <div className="group-head">
                 <h3>{group.title}</h3>
                 {group.note && <p>{group.note}</p>}
+                {noneCovering && group.id === 'uncovered' && <AskNavigator key={response.match_id} />}
               </div>
             )}
             {isTopGroup && (
               <TopMatch
                 key={first.clinician_id}
                 match={first}
-                label={group.id === 'in' ? 'Closest fit in your network' : 'Closest fit'}
+                label={first.covers_needs ? 'Our recommendation' : 'Closest fit'}
                 gap={first.covers_needs ? null : `${first.full_name} does not list ${needs}.`}
-                heading={group.title ? 'h4' : 'h3'}
+                heading={headed ? 'h4' : 'h3'}
                 {...shared}
               />
             )}
-            {!group.title && rest.length > 0 && <h3 className="others-title">Other matches</h3>}
+            {isTopGroup && (group.id === 'in' || group.id === 'all') && rest.length > 0 && (
+              <h3 className="others-title">Other good options{group.id === 'in' && ' in your network'}</h3>
+            )}
             {rows(isTopGroup ? rest : group.items)}
           </div>
         );
       })}
     </>
+  );
+}
+
+const NAVIGATOR_CONFIRMATION =
+  'Your preferences are unchanged. This is a prototype, so no real request is sent. In the live service, a care navigator would follow up with you.';
+
+/** Offered when nobody listed covers the help the patient asked for. */
+function AskNavigator({ primary = false }: { primary?: boolean }) {
+  const [asked, setAsked] = useState(false);
+  return (
+    <div className="ask-navigator">
+      <button
+        type="button"
+        className={`button ${primary ? 'button-primary' : 'button-secondary'}`}
+        aria-pressed={asked}
+        onClick={() => setAsked(true)}
+      >
+        Ask a care navigator
+      </button>
+      <p role="status">{asked && NAVIGATOR_CONFIRMATION}</p>
+    </div>
   );
 }
 
@@ -186,10 +220,10 @@ function Consent({ matches, onRelax }: { matches: Matches; onRelax: ResultsProps
           <button
             key={option.relax.join('+')}
             type="button"
-            className="button button-secondary"
+            className="button button-secondary relax-choice"
             onClick={() => onRelax(option.relax)}
           >
-            Include {widened(option.relax, request)} ({option.count} available)
+            <span>Include {widened(option.relax, request)}</span> <span className="relax-count">{option.count} available</span>
           </button>
         ))}
         <button type="button" className="button button-secondary" aria-pressed={kept} onClick={() => setKept(true)}>
@@ -197,8 +231,7 @@ function Consent({ matches, onRelax }: { matches: Matches; onRelax: ResultsProps
         </button>
       </div>
       <p role="status">
-        {kept &&
-          'Your preferences are unchanged. This is a prototype, so no real request is sent. In the live service, a care navigator would follow up with you.'}
+        {kept && NAVIGATOR_CONFIRMATION}
       </p>
     </div>
   );
@@ -210,7 +243,7 @@ function CareNavigation({ request }: { request: MatchRequest }) {
       <h3>A care navigator will help</h3>
       <p>
         No clinician in {labelOf(STATES, request.state)} can take new patients for this kind of care with these choices.
-        In the live service, a care navigator would follow up with you. You can also check two things:
+        You can also check two things:
       </p>
       <ul>
         <li>Choose the state you will be in during sessions, because clinicians must be licensed there.</li>
@@ -218,6 +251,7 @@ function CareNavigation({ request }: { request: MatchRequest }) {
           Try {request.appointment_type === 'therapy' ? 'medication support' : 'therapy'} if that could also help.
         </li>
       </ul>
+      <AskNavigator primary />
     </div>
   );
 }

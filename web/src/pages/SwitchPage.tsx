@@ -46,7 +46,7 @@ export function SwitchPage() {
   const [result, setResult] = useState<SwitchResponse | null>(null);
   /** Whether the answered check-in should leave this clinician out of later matching. */
   const [leftOut, setLeftOut] = useState(false);
-  const { excludeClinician } = usePatient();
+  const { excludeClinician, matches } = usePatient();
   const lastFeedback = useRef<SessionFeedback[]>([]);
   const slow = useSlow(sending || list.loading);
   const formRef = useRef<HTMLFormElement>(null);
@@ -123,10 +123,7 @@ export function SwitchPage() {
   return (
     <div className="narrow">
       <h1>After-session check-in</h1>
-      <p className="lede">
-        Not every first match is the right one. Tell us how it went and we will suggest a next step. This is a preview of
-        what you would see after a session.
-      </p>
+      <p className="lede">Shown after each session: tell us how it went and get a next step. This is a preview.</p>
       <SlowServerNote show={slow} />
 
       {list.error && <ErrorState message={list.error} onRetry={list.reload} />}
@@ -235,7 +232,11 @@ export function SwitchPage() {
             </div>
           ))}
 
-          <button type="submit" className="button button-primary button-wide" disabled={sending}>
+          <button
+            type="submit"
+            className={`button button-wide ${result ? 'button-secondary' : 'button-primary'}`}
+            disabled={sending}
+          >
             {sending ? 'Checking…' : 'See my next step'}
           </button>
           </fieldset>
@@ -249,14 +250,16 @@ export function SwitchPage() {
           <p className="decision-label">Your next step</p>
           <h2 id="decision-title">{NEXT_STEP[result.decision]}</h2>
           <p>{result.message}</p>
-          {(result.decision === 'approved' || result.decision === 'care_navigation') && (
-            <p>
-              <Link className="text-link" to="/">
-                {leftOut ? 'Find another clinician' : 'Find a clinician who fits'}
-                <ArrowRight size={18} aria-hidden="true" />
-              </Link>
-            </p>
-          )}
+          <p>
+            <Link className="button decision-next" to="/">
+              {leftOut || result.decision === 'approved'
+                ? 'Find another clinician'
+                : matches
+                  ? 'Back to your matches'
+                  : 'Find a clinician who fits'}
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </p>
         </div>
       )}
     </div>

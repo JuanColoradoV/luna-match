@@ -6,6 +6,7 @@ import { ErrorState, Skeleton, SlowServerNote } from '../components/Feedback.tsx
 import { MoonScore } from '../components/MoonScore.tsx';
 import { useLoad, useSlow } from '../hooks.ts';
 import { Booking } from './Booking.tsx';
+import { Identity } from './Identity.tsx';
 import { MatchFacts, Overlaps } from './MatchFacts.tsx';
 
 export interface MatchProps {
@@ -37,7 +38,7 @@ export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, 
           <Name id={`${uid}-name`} className="top-match-name">
             {match.full_name}
           </Name>
-          <p className="credentials">{match.credentials}</p>
+          <Identity match={match} />
         </div>
         <MoonScore score={match.score} size={72} />
       </header>
@@ -74,7 +75,7 @@ export function TopMatch({ match, matchId, timezone, scheduleStatus, onRefresh, 
         aria-controls={`${uid}-why`}
         onClick={() => setWhy(!why)}
       >
-        Why this match?
+        {why ? 'Hide why this match' : 'Show why this match'}
         <ChevronDown size={18} aria-hidden="true" />
       </button>
       <div id={`${uid}-why`} className="why" hidden={!why}>

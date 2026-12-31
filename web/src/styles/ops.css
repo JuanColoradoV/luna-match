@@ -47,9 +47,11 @@
   cursor: pointer;
 }
 
-.tabs button:hover {
-  background: var(--green-100);
-  color: var(--text);
+@media (hover: hover) {
+  .tabs button:hover {
+    background: var(--green-100);
+    color: var(--text);
+  }
 }
 
 .tabs button:focus-visible {
@@ -80,8 +82,14 @@
   gap: var(--space-3);
 }
 
-.panel-intro {
-  font-weight: 500;
+a.button {
+  text-decoration: none;
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
 }
 
 .empty {
@@ -141,9 +149,11 @@ tbody tr:last-child > * {
   border-bottom: 0;
 }
 
-tbody tr:hover,
-tbody tr.is-selected {
-  background: var(--green-100);
+@media (hover: hover) {
+  tbody tr:hover,
+  tbody tr.is-selected {
+    background: var(--green-100);
+  }
 }
 
 .num {
@@ -174,8 +184,10 @@ tbody tr.is-selected {
   color: inherit;
 }
 
-.sort-button:hover {
-  color: var(--green-700);
+@media (hover: hover) {
+  .sort-button:hover {
+    color: var(--green-700);
+  }
 }
 
 .audit-detail {
@@ -340,6 +352,49 @@ code {
 @media (min-width: 900px) {
   .simulator {
     grid-template-columns: 19rem minmax(0, 1fr);
+  }
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.presets .button {
+  padding-inline: var(--space-3);
+}
+
+.presets .button[aria-pressed='true'] {
+  border-color: var(--green-700);
+  background: var(--green-100);
+}
+
+.was {
+  display: none;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+/* On a phone the two "before" columns fold into the score, so nothing needs sideways scrolling. */
+@media (max-width: 639px) {
+  .sim-table .col-before {
+    display: none;
+  }
+
+  .sim-table th,
+  .sim-table td {
+    padding-inline: var(--space-2);
+  }
+
+  .sim-table tbody th {
+    white-space: normal;
+  }
+
+  .was {
+    display: block;
   }
 }
 

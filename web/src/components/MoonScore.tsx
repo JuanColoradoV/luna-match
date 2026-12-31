@@ -31,7 +31,7 @@ export function MoonScore({ score, size = 40 }: { score: number; size?: 40 | 72 
       <MoonPhase fraction={score / 100} size={size} />
       <span className="moon-score-text" aria-hidden="true">
         <span className="moon-score-number">{score}</span>
-        <span className="moon-score-scale">of 100</span>
+        <span className="moon-score-scale">of 100 match</span>
       </span>
     </span>
   );

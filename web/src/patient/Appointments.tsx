@@ -22,6 +22,7 @@ export function Appointments() {
       <CircleCheck aria-hidden="true" />
       <div>
         <h3 id="booked-title">{bookings.length === 1 ? 'Your time is booked' : 'Your booked times'}</h3>
+        <p>This is a demo, so no real appointment was made.</p>
         <ul>
           {bookings.map((booking) => (
             <li key={booking.confirmation_id}>
@@ -32,6 +33,7 @@ export function Appointments() {
               <p>
                 Confirmation <strong className="confirmation-id">{booking.confirmation_id}</strong>
               </p>
+              <p>Next: check in after your first session.</p>
               <Link className="text-link" to={`/switch?clinician=${encodeURIComponent(booking.clinician_id)}`}>
                 Preview the after-session check-in
               </Link>

@@ -9,6 +9,13 @@ import { describeRequest, FACTORS, points } from './factors.ts';
 
 const loadConfig = (signal: AbortSignal) => api.opsConfig(signal);
 
+/** Starting points for a what-if. Each one sums to 100, like the live weights. */
+const PRESETS: { label: string; weights: Weights }[] = [
+  { label: 'Fit first', weights: { availability: 5, insurance: 20, specialty: 50, load: 5, time_fit: 20 } },
+  { label: 'Speed first', weights: { availability: 60, insurance: 20, specialty: 10, load: 5, time_fit: 5 } },
+  { label: 'Balance caseloads', weights: { availability: 10, insurance: 15, specialty: 10, load: 60, time_fit: 5 } },
+];
+
 async function loadLatest(signal: AbortSignal): Promise<{ request: MatchRequest | null }> {
   const [latest] = await api.opsMatches(signal);
   return { request: latest ? (await api.opsMatch(latest.match_id, signal)).request : null };
@@ -41,8 +48,7 @@ export function SimulatorTab() {
   return (
     <>
       <p className="panel-intro">
-        This is a what-if. It never changes live matching, writes no audit record and adds no clinician load. Whatever the weights, clinicians who cover a requested need stay first, then in-network
-        ones when insurance applies.
+        What would different weights change? Nothing live changes, and need fit, then network, still rank first.
       </p>
       <div className="simulator">
         <form className="sim-controls" onSubmit={(event) => event.preventDefault()} aria-label="Simulation settings">
@@ -69,6 +75,19 @@ export function SimulatorTab() {
 
           <fieldset className="field">
             <legend>Weights</legend>
+            <div className="presets">
+              {PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  className="button button-secondary"
+                  aria-pressed={FACTORS.every((factor) => current[factor.id] === preset.weights[factor.id])}
+                  onClick={() => setWeights(preset.weights)}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
             {FACTORS.map((factor) => (
               <div className="slider" key={factor.id}>
                 <label htmlFor={`weight-${factor.id}`}>
@@ -180,10 +199,10 @@ function Comparison({ request, weights, outage }: { request: MatchRequest; weigh
         {moved === 0 ? 'No positions change.' : `${moved} of ${data.simulated.length + dropped.length} positions differ.`}
       </p>
       {data.simulated.length === 0 && dropped.length === 0 ? (
-        <p className="empty">Nobody is eligible for this request.</p>
+        <p className="empty">Nobody is eligible for this request. Choose another one to replay.</p>
       ) : (
         <div className="table-scroll" role="region" aria-label="Ranking before and after" tabIndex={0}>
-          <table>
+          <table className="sim-table">
             <thead>
               <tr>
                 <th scope="col" className="num">
@@ -191,10 +210,10 @@ function Comparison({ request, weights, outage }: { request: MatchRequest; weigh
                 </th>
                 <th scope="col">Clinician</th>
                 <th scope="col">Change</th>
-                <th scope="col" className="num">
+                <th scope="col" className="num col-before">
                   Before
                 </th>
-                <th scope="col" className="num">
+                <th scope="col" className="num col-before">
                   Score before
                 </th>
                 <th scope="col" className="num">
@@ -212,10 +231,11 @@ function Comparison({ request, weights, outage }: { request: MatchRequest; weigh
                     <td>
                       <Change before={was} after={c} />
                     </td>
-                    <td className="num">{was?.rank ?? 'None'}</td>
-                    <td className="num">{was?.score ?? 'None'}</td>
+                    <td className="num col-before">{was?.rank ?? 'None'}</td>
+                    <td className="num col-before">{was?.score ?? 'None'}</td>
                     <td className="num">
                       <strong>{c.score}</strong>
+                      {was && <span className="was">was {was.score}</span>}
                     </td>
                   </tr>
                 );
@@ -230,9 +250,11 @@ function Comparison({ request, weights, outage }: { request: MatchRequest; weigh
                       Left the list
                     </span>
                   </td>
-                  <td className="num">{c.rank}</td>
-                  <td className="num">{c.score}</td>
-                  <td className="num">None</td>
+                  <td className="num col-before">{c.rank}</td>
+                  <td className="num col-before">{c.score}</td>
+                  <td className="num">
+                    None<span className="was">was {c.score}</span>
+                  </td>
                 </tr>
               ))}
             </tbody>

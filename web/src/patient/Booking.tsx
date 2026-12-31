@@ -1,9 +1,9 @@
-import { CircleAlert } from 'lucide-react';
-import { useId, useState } from 'react';
+import { Check, CircleAlert } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { Slot } from '../../../shared/types.ts';
 import { api, ApiFailure } from '../api.ts';
 import { SlowServerNote } from '../components/Feedback.tsx';
-import { dateTimeIn, dayIn, timeIn } from '../format.ts';
+import { clockIn, dateTimeIn, dayHeading, zoneIn } from '../format.ts';
 import { messageOf, useSlow } from '../hooks.ts';
 import { usePatient } from './PatientContext.tsx';
 import type { MatchProps } from './TopMatch.tsx';
@@ -26,13 +26,28 @@ export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh }:
 
   const openings = refreshed?.matchId === matchId ? refreshed.slots : match.openings;
   const chosen = openings.some((slot) => slot.start === selected) ? selected : null;
+  const confirmBar = useRef<HTMLDivElement>(null);
+
+  // On a phone the button that finishes the booking can land below the fold.
+  useEffect(() => {
+    if (chosen) confirmBar.current?.scrollIntoView({ block: 'nearest' });
+  }, [chosen]);
+
+  const days = new Map<string, Slot[]>();
+  for (const slot of openings) {
+    const day = dayHeading(slot.start, timezone);
+    days.set(day, [...(days.get(day) ?? []), slot]);
+  }
+  // Both sides of a clock change are named if the openings span one.
+  const abbreviations = [...new Set(openings.map((slot) => zoneIn(slot.start, timezone, 'short')))];
+  const zone = openings[0] && `${zoneIn(openings[0].start, timezone, 'longGeneric')} (${abbreviations.join(', ')})`;
 
   if (booking) {
     return (
       <p className="no-openings">
         {booking.clinician_id === match.clinician_id
           ? 'Booked. Your confirmation is above your matches.'
-          : `You already booked a time with ${booking.clinician_name} from these results.`}
+          : `You already booked ${booking.clinician_name}. Change a preference to get new matches.`}
       </p>
     );
   }
@@ -83,30 +98,41 @@ export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh }:
   return (
     <div className="booking">
       {openings.length === 0 ? (
-        <p className="no-openings">No openings are listed right now.</p>
+        <p className="no-openings">No openings right now. Pick another clinician.</p>
       ) : (
         <fieldset disabled={sending}>
           <legend>
-            Next openings <span className="sr-only">with {match.full_name}</span>
+            <span className="slots-title">Pick a time to book</span> <span className="slots-zone">{zone}</span>
+            <span className="sr-only"> with {match.full_name}</span>
           </legend>
-          <div className="slots">
-            {openings.map((slot) => (
-              <label className="slot" key={slot.start}>
-                <input
-                  type="radio"
-                  name={`${uid}-slot`}
-                  value={slot.start}
-                  checked={chosen === slot.start}
-                  onChange={() => {
-                    setSelected(slot.start);
-                    setProblem(null);
-                  }}
-                />
-                <span className="slot-face">
-                  <span className="slot-day">{dayIn(slot.start, timezone)}</span>
-                  <span className="slot-time">{timeIn(slot.start, timezone)}</span>
-                </span>
-              </label>
+          <div className="days">
+            {[...days].map(([day, slots]) => (
+              <div className="day" role="group" aria-label={day} key={day}>
+                <p className="day-name" aria-hidden="true">
+                  {day}
+                </p>
+                <div className="slots">
+                  {slots.map((slot) => (
+                    <label className="slot" key={slot.start}>
+                      <input
+                        type="radio"
+                        name={`${uid}-slot`}
+                        value={slot.start}
+                        aria-label={`${day}, ${clockIn(slot.start, timezone)} ${zoneIn(slot.start, timezone, 'short')}`}
+                        checked={chosen === slot.start}
+                        onChange={() => {
+                          setSelected(slot.start);
+                          setProblem(null);
+                        }}
+                      />
+                      <span className="slot-face">
+                        <Check size={16} strokeWidth={3} aria-hidden="true" />
+                        {clockIn(slot.start, timezone)}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </fieldset>
@@ -125,7 +151,7 @@ export function Booking({ match, matchId, timezone, scheduleStatus, onRefresh }:
       )}
 
       {chosen && (
-        <div className="confirm-bar">
+        <div className="confirm-bar" ref={confirmBar}>
           <p>
             {dateTimeIn(chosen, timezone)} with {match.full_name}
           </p>

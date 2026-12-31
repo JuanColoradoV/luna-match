@@ -1,5 +1,6 @@
 import { RefreshCw } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { STATES, labelOf } from '../../../shared/options.ts';
 import type { MatchAudit, OpsConfig } from '../../../shared/types.ts';
 import { api } from '../api.ts';
@@ -20,7 +21,7 @@ export function AuditTab() {
   return (
     <>
       <div className="panel-head">
-        <p>The latest matches, newest first. Choose one to see how it was ranked.</p>
+        <p>Why did a match rank this way? Choose one to see.</p>
         <button type="button" className="button button-secondary" onClick={matches.reload} disabled={matches.loading}>
           <RefreshCw size={16} aria-hidden="true" />
           {matches.loading ? 'Refreshing…' : 'Refresh'}
@@ -30,9 +31,12 @@ export function AuditTab() {
       {matches.error && <ErrorState message={matches.error} onRetry={matches.reload} />}
       {matches.loading && !matches.data && <Skeleton label="Loading the audit log" />}
       {matches.data?.length === 0 && (
-        <p className="empty">
-          No matches yet. Run one from the patient view, then refresh this list to inspect it.
-        </p>
+        <div className="empty">
+          <p>No matches yet. Run one from the patient view, then refresh this list to inspect it.</p>
+          <Link to="/" className="button button-secondary">
+            Go to the patient view
+          </Link>
+        </div>
       )}
       {!!matches.data?.length && (
         <div className="table-scroll table-short" role="region" aria-label="Recent matches" tabIndex={0}>
@@ -181,7 +185,7 @@ function RulesApplied({ audit, rules }: { audit: MatchAudit; rules: OpsConfig['r
 
 function Candidates({ audit }: { audit: MatchAudit }) {
   const [open, setOpen] = useState<string | null>(null);
-  if (audit.candidates.length === 0) return <p className="empty">Nobody was eligible for this request.</p>;
+  if (audit.candidates.length === 0) return <p className="empty">Nobody was eligible for this request. Choose another match above.</p>;
 
   return (
     <>
