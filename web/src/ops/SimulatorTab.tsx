@@ -1,0 +1,262 @@
+import { ArrowDown, ArrowUp, Minus, Plus, RotateCcw } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import type { MatchRequest, ScoredCandidate, SimulateResponse, Weights } from '../../../shared/types.ts';
+import { api } from '../api.ts';
+import { ErrorState, Skeleton, SlowServerNote } from '../components/Feedback.tsx';
+import { messageOf, useLoad, useSlow } from '../hooks.ts';
+import { EXAMPLES } from './examples.ts';
+import { describeRequest, FACTORS, points } from './factors.ts';
+
+const loadConfig = (signal: AbortSignal) => api.opsConfig(signal);
+
+async function loadLatest(signal: AbortSignal): Promise<{ request: MatchRequest | null }> {
+  const [latest] = await api.opsMatches(signal);
+  return { request: latest ? (await api.opsMatch(latest.match_id, signal)).request : null };
+}
+
+export function SimulatorTab() {
+  const config = useLoad(loadConfig);
+  const latest = useLoad(loadLatest);
+  const [source, setSource] = useState(EXAMPLES[0]?.id ?? '');
+  const [weights, setWeights] = useState<Weights | null>(null);
+  const [outage, setOutage] = useState(false);
+  const slowConfig = useSlow(config.loading);
+
+  const current = weights ?? config.data?.weights ?? null;
+  const request =
+    source === 'latest' ? (latest.data?.request ?? null) : (EXAMPLES.find((e) => e.id === source)?.request ?? null);
+
+  if (config.error) return <ErrorState message={config.error} onRetry={config.reload} />;
+  if (!current) {
+    return (
+      <>
+        <SlowServerNote show={slowConfig} />
+        <Skeleton label="Loading the simulator" />
+      </>
+    );
+  }
+
+  const allZero = FACTORS.every((factor) => current[factor.id] === 0);
+
+  return (
+    <>
+      <p className="panel-intro">
+        This is a what-if. It never changes live matching, writes no audit record and adds no clinician load. When insurance applies, in-network clinicians stay first whatever
+        the weights.
+      </p>
+      <div className="simulator">
+        <form className="sim-controls" onSubmit={(event) => event.preventDefault()} aria-label="Simulation settings">
+          <div className="field">
+            <label htmlFor="sim-source">Request to replay</label>
+            <select id="sim-source" value={source} onChange={(event) => setSource(event.target.value)}>
+              {EXAMPLES.map((example) => (
+                <option key={example.id} value={example.id}>
+                  {example.label}
+                </option>
+              ))}
+              <option value="latest" disabled={!latest.data?.request}>
+                Latest audited request
+              </option>
+            </select>
+          </div>
+          {request && (
+            <p className="meta">
+              {describeRequest(request)
+                .map(([term, value]) => `${term}: ${value}`)
+                .join(' · ')}
+            </p>
+          )}
+
+          <fieldset className="field">
+            <legend>Weights</legend>
+            {FACTORS.map((factor) => (
+              <div className="slider" key={factor.id}>
+                <label htmlFor={`weight-${factor.id}`}>
+                  <span className={`swatch factor-${factor.id}`} aria-hidden="true" />
+                  {factor.label}
+                </label>
+                <output htmlFor={`weight-${factor.id}`}>{current[factor.id]}</output>
+                <input
+                  id={`weight-${factor.id}`}
+                  type="range"
+                  min={0}
+                  max={60}
+                  step={1}
+                  value={current[factor.id]}
+                  onChange={(event) => setWeights({ ...current, [factor.id]: Number(event.target.value) })}
+                />
+              </div>
+            ))}
+            <button
+              type="button"
+              className="button button-quiet"
+              onClick={() => setWeights(null)}
+              disabled={weights === null}
+            >
+              <RotateCcw size={16} aria-hidden="true" />
+              Reset to live weights
+            </button>
+          </fieldset>
+
+          <label className="switch">
+            <input type="checkbox" role="switch" checked={outage} onChange={() => setOutage(!outage)} />
+            <span className="switch-track" aria-hidden="true" />
+            Schedule system outage
+          </label>
+        </form>
+
+        <div className="sim-results">
+          {allZero ? (
+            <p className="empty">Give at least one factor a weight above zero to rank candidates.</p>
+          ) : request ? (
+            <Comparison request={request} weights={current} outage={outage} />
+          ) : (
+            <Skeleton label="Loading the request" />
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Comparison({ request, weights, outage }: { request: MatchRequest; weights: Weights; outage: boolean }) {
+  const [data, setData] = useState<SimulateResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
+  const slow = useSlow(loading);
+  const payload = JSON.stringify({ request, weights, schedule_outage: outage });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    const timer = window.setTimeout(() => {
+      api.simulate(JSON.parse(payload) as Parameters<typeof api.simulate>[0], controller.signal).then(
+        (response) => {
+          if (controller.signal.aborted) return;
+          setData(response);
+          setError(null);
+          setLoading(false);
+        },
+        (failure: unknown) => {
+          if (controller.signal.aborted) return;
+          setError(messageOf(failure));
+          setLoading(false);
+        },
+      );
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [payload, attempt]);
+
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+
+  if (error) return <ErrorState message={error} onRetry={retry} />;
+  if (!data) {
+    return (
+      <>
+        <SlowServerNote show={slow} />
+        <Skeleton label="Running the simulation" />
+      </>
+    );
+  }
+
+  const before = new Map(data.baseline.map((c) => [c.clinician_id, c]));
+  const after = new Set(data.simulated.map((c) => c.clinician_id));
+  const dropped = data.baseline.filter((c) => !after.has(c.clinician_id));
+  const moved = data.simulated.filter((c) => before.get(c.clinician_id)?.rank !== c.rank).length + dropped.length;
+
+  return (
+    <div className={loading ? 'is-stale' : undefined} aria-busy={loading}>
+      <SlowServerNote show={slow} />
+      <p className="effective">
+        Effective weights:{' '}
+        {FACTORS.map((f) => `${f.label} ${points(data.effective_weights[f.id])}`).join(', ')}.
+        {data.schedule_status === 'unavailable' && ' Schedule unavailable.'}
+      </p>
+      <p role="status" className="meta">
+        {moved === 0 ? 'No positions change.' : `${moved} of ${data.simulated.length + dropped.length} positions differ.`}
+      </p>
+      {data.simulated.length === 0 && dropped.length === 0 ? (
+        <p className="empty">Nobody is eligible for this request.</p>
+      ) : (
+        <div className="table-scroll" role="region" aria-label="Ranking before and after" tabIndex={0}>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" className="num">
+                  After
+                </th>
+                <th scope="col">Clinician</th>
+                <th scope="col">Change</th>
+                <th scope="col" className="num">
+                  Before
+                </th>
+                <th scope="col" className="num">
+                  Score before
+                </th>
+                <th scope="col" className="num">
+                  Score after
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.simulated.map((c) => {
+                const was = before.get(c.clinician_id);
+                return (
+                  <tr key={c.clinician_id}>
+                    <td className="num">{c.rank}</td>
+                    <th scope="row">{c.full_name}</th>
+                    <td>
+                      <Change before={was} after={c} />
+                    </td>
+                    <td className="num">{was?.rank ?? 'None'}</td>
+                    <td className="num">{was?.score ?? 'None'}</td>
+                    <td className="num">
+                      <strong>{c.score}</strong>
+                    </td>
+                  </tr>
+                );
+              })}
+              {dropped.map((c) => (
+                <tr key={c.clinician_id}>
+                  <td className="num">None</td>
+                  <th scope="row">{c.full_name}</th>
+                  <td>
+                    <span className="change change-down">
+                      <ArrowDown size={14} aria-hidden="true" />
+                      Left the list
+                    </span>
+                  </td>
+                  <td className="num">{c.rank}</td>
+                  <td className="num">{c.score}</td>
+                  <td className="num">None</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Change({ before, after }: { before: ScoredCandidate | undefined; after: ScoredCandidate }) {
+  const delta = before ? before.rank - after.rank : null;
+  const [Icon, label, tone] =
+    delta === null
+      ? [Plus, 'New', 'up']
+      : delta > 0
+        ? [ArrowUp, `Up ${delta}`, 'up']
+        : delta < 0
+          ? [ArrowDown, `Down ${-delta}`, 'down']
+          : [Minus, 'Same', 'same'];
+  return (
+    <span className={`change change-${tone}`}>
+      <Icon size={14} aria-hidden="true" />
+      {label}
+    </span>
+  );
+}

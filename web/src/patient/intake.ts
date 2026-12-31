@@ -1,0 +1,69 @@
+import type { AppointmentType, Gender, MatchRequest, RelaxedPreference, TimeSlot, Urgency } from '../../../shared/types.ts';
+
+export interface IntakeState {
+  appointment_type: AppointmentType | '';
+  clinical_needs: string[];
+  state: string;
+  insurance_provider: string;
+  language: string;
+  gender_preference: Gender | '';
+  preferred_time_slots: TimeSlot[];
+  urgency_level: Urgency;
+  /** Set only by an explicit choice on the empty results screen. */
+  allow_relaxing: RelaxedPreference[];
+}
+
+export const initialIntake: IntakeState = {
+  appointment_type: '',
+  clinical_needs: [],
+  state: '',
+  insurance_provider: '',
+  language: 'english',
+  gender_preference: '',
+  preferred_time_slots: [],
+  urgency_level: 'flexible',
+  allow_relaxing: [],
+};
+
+/** Consent to set a preference aside lapses when any of these answers change. */
+const RESETS_CONSENT = ['gender_preference', 'language', 'state', 'appointment_type'] as const;
+
+export function answer<K extends keyof IntakeState>(intake: IntakeState, key: K, value: IntakeState[K]): IntakeState {
+  const next = { ...intake, [key]: value };
+  if ((RESETS_CONSENT as readonly string[]).includes(key) && intake[key] !== value) next.allow_relaxing = [];
+  return next;
+}
+
+export type IntakeErrors = Partial<Record<keyof IntakeState, string>>;
+
+/** Required fields, in the order they appear on the page. */
+const REQUIRED = [
+  ['appointment_type', 'Choose therapy or medication support.'],
+  ['state', 'Choose the state you are in.'],
+  ['insurance_provider', 'Choose your insurance, or paying without insurance.'],
+] as const;
+
+export function validate(intake: IntakeState): IntakeErrors {
+  const errors: IntakeErrors = {};
+  for (const [field, message] of REQUIRED) {
+    if (!intake[field]) errors[field] = message;
+  }
+  return errors;
+}
+
+/** Returns null until the required answers are in. Needs are kept in state but never sent for medication. */
+export function toRequest(intake: IntakeState): MatchRequest | null {
+  const { appointment_type, state, insurance_provider } = intake;
+  if (!appointment_type || !state || !insurance_provider) return null;
+  return {
+    appointment_type,
+    state,
+    insurance_provider,
+    language: intake.language,
+    gender_preference: intake.gender_preference || null,
+    clinical_needs: appointment_type === 'medication' ? [] : intake.clinical_needs,
+    preferred_time_slots: intake.preferred_time_slots,
+    urgency_level: intake.urgency_level,
+    ...(intake.allow_relaxing.length > 0 && { allow_relaxing: intake.allow_relaxing }),
+  };
+}

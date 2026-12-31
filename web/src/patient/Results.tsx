@@ -1,0 +1,198 @@
+import { RefreshCw } from 'lucide-react';
+import { useState } from 'react';
+import { LANGUAGES, STATES, labelOf } from '../../../shared/options.ts';
+import type { MatchedClinician, MatchRequest, RelaxedPreference } from '../../../shared/types.ts';
+import { Notice } from '../components/Feedback.tsx';
+import { plural } from '../format.ts';
+import { MatchRow } from './MatchRow.tsx';
+import type { Matches } from './PatientContext.tsx';
+import { TopMatch } from './TopMatch.tsx';
+
+interface ResultsProps {
+  matches: Matches;
+  onRefresh: () => void;
+  onRelax: (allow: RelaxedPreference[]) => void;
+}
+
+const selfPayPrice = (request: MatchRequest): string =>
+  request.appointment_type === 'therapy'
+    ? 'therapy at $150 per session'
+    : 'medication support at $240 for the first visit and $150 for follow-ups';
+
+const languageName = (request: MatchRequest) => labelOf(LANGUAGES, request.language);
+
+/** Completes the sentence "Include ...". */
+const widened = (relax: RelaxedPreference[], request: MatchRequest): string => {
+  if (relax.length > 1) return `clinicians of any gender, with or without ${languageName(request)}`;
+  return relax[0] === 'gender' ? 'clinicians of any gender' : `clinicians who do not offer ${languageName(request)}`;
+};
+
+export function Results({ matches, onRefresh, onRelax }: ResultsProps) {
+  const { response, request } = matches;
+  const { results, relaxed } = response;
+  const state = labelOf(STATES, request.state);
+  const scheduleDown = response.schedule_status === 'unavailable';
+  const grouped = request.insurance_provider !== 'self_pay';
+
+  const groups = grouped
+    ? [
+        {
+          id: 'in',
+          title: 'In your network',
+          note: null,
+          label: 'Closest fit in your network',
+          items: results.filter((match) => match.in_network),
+        },
+        {
+          id: 'out',
+          title: 'Outside your network',
+          note: `You would pay the self-pay rate. LunaJoy lists ${selfPayPrice(request)}.`,
+          label: 'Closest fit',
+          items: results.filter((match) => !match.in_network),
+        },
+      ].filter((group) => group.items.length > 0)
+    : [{ id: 'all', title: null, note: null, label: 'Closest fit', items: results }];
+
+  // The panels for "set aside" and "nobody matched" already say these, so do not say them twice.
+  const notices =
+    results.length === 0 ? [] : response.notices.filter((n) => !(relaxed.length && n.startsWith('As you agreed')));
+
+  const shared = {
+    matchId: response.match_id,
+    timezone: response.timezone,
+    scheduleStatus: response.schedule_status,
+    onRefresh,
+    selfPay: !grouped,
+  };
+
+  const rows = (items: MatchedClinician[]) =>
+    items.length > 0 && (
+      <ol className="match-list" start={items[0]?.rank}>
+        {items.map((match) => (
+          <MatchRow key={match.clinician_id} match={match} {...shared} />
+        ))}
+      </ol>
+    );
+
+  return (
+    <>
+      {results.length > 0 && (
+        <p className="results-count">
+          {plural(results.length, 'clinician')} licensed in {state}, closest fit first{grouped && ' in each group'}.
+          {!grouped && ` Self-pay: LunaJoy lists ${selfPayPrice(request)}.`}
+        </p>
+      )}
+
+      {relaxed.length > 0 && (
+        <Notice>
+          <div className="set-aside">
+            <p>You chose to include {widened(relaxed, request)}.</p>
+            <button type="button" className="button button-secondary" onClick={() => onRelax([])}>
+              Undo
+            </button>
+          </div>
+        </Notice>
+      )}
+
+      {notices.map((notice) => (
+        <Notice key={notice}>
+          <p>{notice}</p>
+        </Notice>
+      ))}
+
+      {scheduleDown && results.length > 0 && (
+        <div className="schedule-down">
+          <p>You can still read about each clinician. Booking returns when times can be confirmed.</p>
+          <button type="button" className="button button-secondary" onClick={onRefresh}>
+            <RefreshCw size={18} aria-hidden="true" />
+            Check times again
+          </button>
+        </div>
+      )}
+
+      {results.length === 0 &&
+        (response.relaxation_options.length > 0 ? (
+          <Consent key={response.match_id} matches={matches} onRelax={onRelax} />
+        ) : (
+          <CareNavigation request={request} />
+        ))}
+
+      {groups.map((group, index) => {
+        const [first, ...rest] = group.items;
+        if (!first) return null;
+        const isTopGroup = index === 0;
+        return (
+          <div className="group" key={group.id}>
+            {group.title && (
+              <div className="group-head">
+                <h3>{group.title}</h3>
+                {group.note && <p>{group.note}</p>}
+              </div>
+            )}
+            {isTopGroup && (
+              <TopMatch
+                key={first.clinician_id}
+                match={first}
+                label={group.label}
+                heading={group.title ? 'h4' : 'h3'}
+                {...shared}
+              />
+            )}
+            {!group.title && rest.length > 0 && <h3 className="others-title">Other matches</h3>}
+            {rows(isTopGroup ? rest : group.items)}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+/** Nobody meets every preference. The patient decides; nothing is preselected or recommended. */
+function Consent({ matches, onRelax }: { matches: Matches; onRelax: ResultsProps['onRelax'] }) {
+  const { response, request } = matches;
+  const [kept, setKept] = useState(false);
+
+  return (
+    <div className="care-navigation">
+      <h3>Nobody in {labelOf(STATES, request.state)} meets every preference right now</h3>
+      <p>Your preferences stay as they are unless you choose otherwise.</p>
+      <div className="choices">
+        {response.relaxation_options.map((option) => (
+          <button
+            key={option.relax.join('+')}
+            type="button"
+            className="button button-secondary"
+            onClick={() => onRelax(option.relax)}
+          >
+            Include {widened(option.relax, request)} ({option.count} available)
+          </button>
+        ))}
+        <button type="button" className="button button-secondary" aria-pressed={kept} onClick={() => setKept(true)}>
+          Keep my preferences and ask a care navigator
+        </button>
+      </div>
+      <p role="status">
+        {kept &&
+          'Your preferences are unchanged. This is a prototype, so no real request is sent. In the live service, a care navigator would follow up with you.'}
+      </p>
+    </div>
+  );
+}
+
+function CareNavigation({ request }: { request: MatchRequest }) {
+  return (
+    <div className="care-navigation">
+      <h3>A care navigator will help</h3>
+      <p>
+        No clinician in {labelOf(STATES, request.state)} can take new patients for this kind of care with these choices.
+        In the live service, a care navigator would follow up with you. You can also check two things:
+      </p>
+      <ul>
+        <li>Choose the state you will be in during sessions, because clinicians must be licensed there.</li>
+        <li>
+          Try {request.appointment_type === 'therapy' ? 'medication support' : 'therapy'} if that could also help.
+        </li>
+      </ul>
+    </div>
+  );
+}
