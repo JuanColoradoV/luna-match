@@ -16,6 +16,11 @@ const SCHEMA = `
   -- One row per top-3 appearance, so match_count is a rolling window.
   CREATE TABLE IF NOT EXISTS match_exposure (clinician_id TEXT NOT NULL, shown_at INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS match_audit (match_id TEXT PRIMARY KEY, created_at TEXT NOT NULL, data TEXT NOT NULL);
+  -- The audit trail is append-only.
+  CREATE TRIGGER IF NOT EXISTS match_audit_no_update BEFORE UPDATE ON match_audit
+    BEGIN SELECT RAISE(ABORT, 'match_audit is append-only'); END;
+  CREATE TRIGGER IF NOT EXISTS match_audit_no_delete BEFORE DELETE ON match_audit
+    BEGIN SELECT RAISE(ABORT, 'match_audit is append-only'); END;
   CREATE TABLE IF NOT EXISTS appointments (
     confirmation_id TEXT PRIMARY KEY,
     match_id TEXT NOT NULL,
@@ -27,6 +32,7 @@ const SCHEMA = `
 `;
 
 export class SlotTakenError extends Error {}
+export class AlreadyBookedError extends Error {}
 
 export class Store {
   private db: Database.Database;
@@ -120,6 +126,9 @@ export class Store {
   book(matchId: string, clinician: Clinician, slotStart: string, durationMinutes: number): Appointment {
     const confirmationId = `LM-${randomUUID().slice(0, 8).toUpperCase()}`;
     this.db.transaction(() => {
+      if (this.db.prepare('SELECT 1 FROM appointments WHERE match_id = ?').get(matchId)) {
+        throw new AlreadyBookedError('This match already has an appointment');
+      }
       const room = this.db
         .prepare('UPDATE clinician_load SET active_patients = active_patients + 1 WHERE clinician_id = ? AND active_patients < capacity')
         .run(clinician.id);

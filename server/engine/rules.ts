@@ -16,12 +16,12 @@ export function applyRequestRules(request: MatchRequest, weights: Weights): { we
   return { weights: next, rules };
 }
 
-/** Candidate-level rules: they adjust one clinician's total. The urgent cap is applied last. */
+/** Candidate-level rules: they adjust one clinician's total. Caps are applied last. */
 export function applyScoreRules(
   total: number,
   request: MatchRequest,
   clinician: Clinician,
-  schedule: { live: boolean; available: boolean },
+  facts: { live: boolean; available: boolean; needsMatched: number },
 ): { score: number; rules: RuleId[] } {
   const rules: RuleId[] = [];
   let score = total;
@@ -34,7 +34,14 @@ export function applyScoreRules(
     rules.push('perinatal_certified_boost');
   }
   if (
-    request.urgency_level === 'immediate' && schedule.live && !schedule.available &&
+    request.appointment_type === 'therapy' && request.clinical_needs.length > 0 && facts.needsMatched === 0 &&
+    score > THRESHOLDS.specialtyMismatchCap
+  ) {
+    score = THRESHOLDS.specialtyMismatchCap;
+    rules.push('specialty_mismatch_cap');
+  }
+  if (
+    request.urgency_level === 'immediate' && facts.live && !facts.available &&
     score > THRESHOLDS.urgentNoOpeningCap
   ) {
     score = THRESHOLDS.urgentNoOpeningCap;

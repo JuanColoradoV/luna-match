@@ -152,6 +152,16 @@ describe('other endpoints', () => {
     expect(slots.map((s: { start: string }) => s.start)).not.toContain(booking.slot_start);
   });
 
+  it('allows one appointment per match', async () => {
+    const body = await doMatch();
+    const { clinician_id, openings } = body.results[0]!;
+    const book = (slot_start: string) => post('/appointments', { match_id: body.match_id, clinician_id, slot_start });
+    expect((await book(openings[0]!.start)).statusCode).toBe(201);
+    const second = await book(openings[1]!.start);
+    expect(second.statusCode).toBe(409);
+    expect(second.json().error).toBe('already_booked');
+  });
+
   it('rejects bookings outside the match or with bad input', async () => {
     const body = await doMatch();
     const slot_start = body.results[0]!.openings[0]!.start;

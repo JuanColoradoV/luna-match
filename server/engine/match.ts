@@ -72,9 +72,12 @@ export function runMatch(input: EngineInput): EngineResult {
       .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
     const next = open[0]?.start ?? null;
     const available = next !== null && Date.parse(next) - now.getTime() <= THRESHOLDS.availableWithinHours * HOUR_MS;
+    const needs = matchedNeeds(request, clinician);
     const factors = scoreFactors(request, { clinician, load, slots: open }, weights, { now, timeZone, scheduleLive: live });
     const total = factors.reduce((sum, f) => sum + f.points, 0);
-    const { score, rules } = applyScoreRules(total, request, clinician, { live, available });
+    const { score, rules } = applyScoreRules(total, request, clinician, {
+      live, available, needsMatched: needs.length,
+    });
     const preferred = (s: Slot) => request.preferred_time_slots.some((w) => inTimeWindow(s.start, w, timeZone));
     return {
       clinician,
@@ -86,7 +89,7 @@ export function runMatch(input: EngineInput): EngineResult {
       next_opening: next,
       available,
       in_network: clinician.insurance_accepted.includes(request.insurance_provider),
-      matched_needs: matchedNeeds(request, clinician),
+      matched_needs: needs,
       matched_windows: matchedWindows(request, open, now, timeZone),
     };
   });

@@ -204,6 +204,17 @@ describe('ranking', () => {
     expect(medication.ranked[0]!.rules_applied).toEqual(['medication_ignores_needs', 'in_network_first']);
   });
 
+  it('ranks a specialist with a later opening above a sooner clinician who covers none of the needs', () => {
+    const pool = [
+      { clinician: clinician('soon', { specialties: ['adhd'] }), slots: inHours(0.5) },
+      { clinician: clinician('specialist', { specialties: ['trauma'] }), slots: inHours(120) },
+    ];
+    const result = match(pool, request({ clinical_needs: ['trauma'] }));
+    expect(ids(result)).toEqual(['specialist', 'soon']);
+    expect(result.ranked[1]!.score).toBe(50);
+    expect(result.ranked[1]!.rules_applied).toContain('specialty_mismatch_cap');
+  });
+
   it('caps urgent matches with no opening within 72 hours', () => {
     const pool = [{ clinician: clinician('late'), slots: inHours(100) }];
     expect(match(pool).ranked[0]!.score).toBeGreaterThan(50);
