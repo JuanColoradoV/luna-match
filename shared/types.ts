@@ -15,6 +15,8 @@ export interface MatchRequest {
   clinical_needs: string[];
   preferred_time_slots: TimeSlot[];
   urgency_level: Urgency;
+  /** Preferences the patient explicitly agreed to set aside. Nothing is relaxed without this. */
+  allow_relaxing?: RelaxedPreference[];
 }
 
 export interface Clinician {
@@ -69,11 +71,19 @@ export interface MatchedClinician {
   overlapping_attributes: string[]; // human-readable, e.g. 'Speaks Spanish'
 }
 
+/** Offered to the patient when nobody meets every preference. Applied only if they choose it. */
+export interface RelaxationOption {
+  relax: RelaxedPreference[];
+  count: number; // eligible clinicians if chosen
+}
+
 export interface MatchResponse {
   match_id: string;
   timezone: string; // IANA zone of the patient's state
   results: MatchedClinician[];
   relaxed: RelaxedPreference[];
+  /** Non-empty only when results are empty and relaxing a preference would help. */
+  relaxation_options: RelaxationOption[];
   schedule_status: ScheduleStatus;
   /** Patient-friendly notes about fallbacks, network status, or outages. */
   notices: string[];
